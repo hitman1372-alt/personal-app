@@ -1,260 +1,132 @@
 package ir.personal.sms;
 
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
-import android.app.Notification;
-import android.app.PendingIntent;
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.Build;
 import android.util.Log;
-import org.json.JSONObject;
-import java.io.BufferedReader;
+
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.security.MessageDigest;
 
 public class UpdateManager {
     private static final String TAG = "UpdateManager";
     private static final String PREFS_NAME = "AppUpdatePrefs";
-    private static final String KEY_VERSION_CODE = "versionCode";
-    private static final String KEY_LAST_CHECK = "lastCheckTime";
-    private static final String CHANNEL_ID = "app_updates";
-    
-    // GitHub Pages URLs
-    private static final String VERSION_URL = "https://hitman1372-alt.github.io/personal-app/version.json";
-    private static final String HTML_URL = "https://hitman1372-alt.github.io/personal-app/app.html";
-    
-    private Context context;
-    private SharedPreferences prefs;
-    
+    private static final String KEY_HTML_HASH = "htmlSha256";
+    private static final String HTML_URL =
+        "https://hitman1372-alt.github.io/personal-app/app.html";
+
+    private final Context context;
+    private final SharedPreferences prefs;
+
+    public interface UpdateCallback {
+        void onUpdateFinished(boolean updated);
+    }
+
     public UpdateManager(Context context) {
         this.context = context.getApplicationContext();
         this.prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        createNotificationChannel();
     }
-    
+
     /**
-     * بررسی وجود آپدیت جدید
+     * Every app launch: fetch the published HTML without relying on a version number.
+     * If its content changed, atomically replace the local copy and notify the activity.
      */
-    public void checkForUpdates() {
-        // جلوگیری از چک مکرر (حداقل 1 ساعت فاصله)
-        long lastCheck = prefs.getLong(KEY_LAST_CHECK, 0);
-        long currentTime = System.currentTimeMillis();
-        if (currentTime - lastCheck < 3600000) { // 1 hour
-            Log.d(TAG, "Recently checked, skipping");
-            return;
-        }
-        
+    public void checkForUpdates(UpdateCallback callback) {
         new Thread(() -> {
+            boolean updated = false;
+            HttpURLConnection conn = null;
             try {
-                JSONObject versionInfo = fetchVersionInfo();
-                if (versionInfo != null) {
-                    int remoteVersion = versionInfo.getInt("versionCode");
-                    int localVersion = getCurrentVersion();
-                    
-                    Log.d(TAG, "Local: " + localVersion + ", Remote: " + remoteVersion);
-                    
-                    if (remoteVersion > localVersion) {
-                        showUpdateNotification(versionInfo);
+                URL url = new URL(HTML_URL + "?nocache=" + System.currentTimeMillis());
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("GET");
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(30000);
+                conn.setUseCaches(false);
+                conn.setRequestProperty("Cache-Control", "no-cache, no-store");
+                conn.setRequestProperty("Pragma", "no-cache");
+
+                int code = conn.getResponseCode();
+                if (code == HttpURLConnection.HTTP_OK) {
+                    byte[] data;
+                    try (InputStream in = conn.getInputStream();
+                         ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                        byte[] buffer = new byte[8192];
+                        int n;
+                        while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
+                        data = out.toByteArray();
                     }
+
+                    String head = new String(data, 0, Math.min(data.length, 512),
+                            java.nio.charset.StandardCharsets.UTF_8).toLowerCase();
+                    if (data.length > 5000 &&
+                            (head.contains("<!doctype html") || head.contains("<html"))) {
+                        String remoteHash = sha256(data);
+                        String savedHash = prefs.getString(KEY_HTML_HASH, "");
+                        File target = getHtmlFile();
+                        String currentHash = target.isFile() ? sha256File(target) : "";
+
+                        if (!remoteHash.equals(savedHash) || !remoteHash.equals(currentHash)) {
+                            File temp = new File(context.getFilesDir(), "app.html.download");
+                            try (FileOutputStream fos = new FileOutputStream(temp)) {
+                                fos.write(data);
+                                fos.getFD().sync();
+                            }
+                            if (target.exists() && !target.delete()) {
+                                throw new java.io.IOException("Cannot replace old HTML file");
+                            }
+                            if (!temp.renameTo(target)) {
+                                throw new java.io.IOException("Cannot activate downloaded HTML");
+                            }
+                            prefs.edit().putString(KEY_HTML_HASH, remoteHash).apply();
+                            updated = true;
+                            Log.i(TAG, "Web app updated automatically");
+                        }
+                    } else {
+                        Log.w(TAG, "Remote response is not a valid HTML page");
+                    }
+                } else {
+                    Log.w(TAG, "Update server returned HTTP " + code);
                 }
-                
-                prefs.edit().putLong(KEY_LAST_CHECK, currentTime).apply();
-                
             } catch (Exception e) {
-                Log.e(TAG, "Error checking updates", e);
+                Log.e(TAG, "Automatic web update failed; keeping current app", e);
+            } finally {
+                if (conn != null) conn.disconnect();
+                if (callback != null) callback.onUpdateFinished(updated);
             }
         }).start();
     }
-    
-    /**
-     * دریافت اطلاعات نسخه از سرور
-     */
-    private JSONObject fetchVersionInfo() {
-        HttpURLConnection conn = null;
-        try {
-            URL url = new URL(VERSION_URL);
-            conn = (HttpURLConnection) url.openConnection();
-            conn.setRequestMethod("GET");
-            conn.setConnectTimeout(10000);
-            conn.setReadTimeout(10000);
-            conn.setRequestProperty("Cache-Control", "no-cache");
-            
-            int responseCode = conn.getResponseCode();
-            if (responseCode == 200) {
-                BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(conn.getInputStream())
-                );
-                StringBuilder response = new StringBuilder();
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    response.append(line);
-                }
-                reader.close();
-                
-                return new JSONObject(response.toString());
-            }
-        } catch (Exception e) {
-            Log.e(TAG, "Error fetching version info", e);
-        } finally {
-            if (conn != null) conn.disconnect();
-        }
-        return null;
+
+    private String sha256(byte[] data) throws Exception {
+        byte[] digest = MessageDigest.getInstance("SHA-256").digest(data);
+        return toHex(digest);
     }
-    
-    /**
-     * دانلود HTML جدید
-     */
-    public boolean downloadUpdate() {
-        HttpURLConnection conn = null;
-        try {
-            URL url = new URL(HTML_URL);
-            conn = (HttpURLConnection) url.openConnection();
-            conn.setConnectTimeout(30000);
-            conn.setReadTimeout(30000);
-            
-            int responseCode = conn.getResponseCode();
-            if (responseCode == 200) {
-                File htmlFile = getHtmlFile();
-                FileOutputStream fos = new FileOutputStream(htmlFile);
-                InputStream is = conn.getInputStream();
-                
-                byte[] buffer = new byte[4096];
-                int bytesRead;
-                while ((bytesRead = is.read(buffer)) != -1) {
-                    fos.write(buffer, 0, bytesRead);
-                }
-                
-                fos.close();
-                is.close();
-                
-                // ذخیره نسخه جدید
-                JSONObject versionInfo = fetchVersionInfo();
-                if (versionInfo != null) {
-                    int newVersion = versionInfo.getInt("versionCode");
-                    prefs.edit().putInt(KEY_VERSION_CODE, newVersion).apply();
-                }
-                
-                Log.d(TAG, "Update downloaded successfully");
-                return true;
-            }
-        } catch (Exception e) {
-            Log.e(TAG, "Error downloading update", e);
-        } finally {
-            if (conn != null) conn.disconnect();
+
+    private String sha256File(File file) throws Exception {
+        MessageDigest md = MessageDigest.getInstance("SHA-256");
+        try (InputStream in = new java.io.FileInputStream(file)) {
+            byte[] buffer = new byte[8192];
+            int n;
+            while ((n = in.read(buffer)) != -1) md.update(buffer, 0, n);
         }
-        return false;
+        return toHex(md.digest());
     }
-    
-    /**
-     * نمایش نوتیفیکیشن برای بروزرسانی
-     */
-    private void showUpdateNotification(JSONObject versionInfo) {
-        try {
-            String versionName = versionInfo.getString("versionName");
-            String description = versionInfo.getString("description");
-            
-            // Intent برای باز کردن اپلیکیشن
-            Intent intent = new Intent(context, MainActivity.class);
-            intent.setAction("ACTION_UPDATE_APP");
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-            
-            PendingIntent pendingIntent = PendingIntent.getActivity(
-                context, 0, intent, 
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-            );
-            
-            NotificationManager notificationManager = 
-                (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-            
-            if (notificationManager != null) {
-                Notification notification;
-                
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    // Android 8.0+
-                    notification = new Notification.Builder(context, CHANNEL_ID)
-                        .setSmallIcon(android.R.drawable.stat_sys_download_done)
-                        .setContentTitle("نسخه جدید در دسترس است!")
-                        .setContentText("نسخه " + versionName + ": " + description)
-                        .setAutoCancel(true)
-                        .setContentIntent(pendingIntent)
-                        .build();
-                } else {
-                    // Android 7.1 and below
-                    notification = new Notification.Builder(context)
-                        .setSmallIcon(android.R.drawable.stat_sys_download_done)
-                        .setContentTitle("نسخه جدید در دسترس است!")
-                        .setContentText("نسخه " + versionName + ": " + description)
-                        .setPriority(Notification.PRIORITY_HIGH)
-                        .setAutoCancel(true)
-                        .setContentIntent(pendingIntent)
-                        .build();
-                }
-                
-                notificationManager.notify(1001, notification);
-            }
-            
-        } catch (Exception e) {
-            Log.e(TAG, "Error showing notification", e);
-        }
+
+    private String toHex(byte[] bytes) {
+        StringBuilder sb = new StringBuilder(bytes.length * 2);
+        for (byte b : bytes) sb.append(String.format(java.util.Locale.US, "%02x", b & 0xff));
+        return sb.toString();
     }
-    
-    /**
-     * ایجاد کانال نوتیفیکیشن (Android 8+)
-     */
-    private void createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel channel = new NotificationChannel(
-                CHANNEL_ID,
-                "بروزرسانی‌های اپلیکیشن",
-                NotificationManager.IMPORTANCE_HIGH
-            );
-            channel.setDescription("اعلان‌های مربوط به نسخه‌های جدید");
-            
-            NotificationManager notificationManager = 
-                context.getSystemService(NotificationManager.class);
-            
-            if (notificationManager != null) {
-                notificationManager.createNotificationChannel(channel);
-            }
-        }
-    }
-    
-    /**
-     * دریافت مسیر فایل HTML محلی
-     */
+
     public File getHtmlFile() {
-        File dir = context.getFilesDir();
-        return new File(dir, "app.html");
+        return new File(context.getFilesDir(), "app.html");
     }
-    
-    /**
-     * بررسی وجود HTML محلی
-     */
+
     public boolean hasLocalUpdate() {
-        return getHtmlFile().exists();
-    }
-    
-    /**
-     * دریافت نسخه فعلی
-     */
-    public int getCurrentVersion() {
-        return prefs.getInt(KEY_VERSION_CODE, 31); // versionCode اولیه
-    }
-    
-    /**
-     * پاک کردن HTML محلی
-     */
-    public void clearLocalUpdate() {
-        File htmlFile = getHtmlFile();
-        if (htmlFile.exists()) {
-            htmlFile.delete();
-        }
-        prefs.edit().remove(KEY_VERSION_CODE).apply();
+        File f = getHtmlFile();
+        return f.isFile() && f.length() > 5000;
     }
 }

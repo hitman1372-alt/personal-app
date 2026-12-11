@@ -56,12 +56,13 @@ public class MainActivity extends Activity {
 
     // ابتدا فایل همراه برنامه بارگذاری می‌شود؛ در صورت معتبر بودن، آپدیت محلی قابل استفاده است.
     loadHtml();    
-    // بررسی آپدیت
-    if ("ACTION_UPDATE_APP".equals(getIntent().getAction())) {
-      showUpdateDialog();
-    } else {
-      updateManager.checkForUpdates();
-    }
+    // بررسی خودکار محتوای آنلاین در هر بار ورود؛ در صورت تغییر، صفحه جدید بارگذاری می‌شود.
+    updateManager.checkForUpdates(updated -> runOnUiThread(() -> {
+      if (updated && w != null) {
+        loadHtml();
+        Toast.makeText(MainActivity.this, "برنامه به‌صورت خودکار به‌روزرسانی شد", Toast.LENGTH_SHORT).show();
+      }
+    }));
   }
   
   private void loadHtml() {
@@ -85,29 +86,6 @@ public class MainActivity extends Activity {
     w.loadUrl("file:///android_asset/index.html");
   }
 
-  private void showUpdateDialog() {
-    new AlertDialog.Builder(this)
-      .setTitle("بروزرسانی در دسترس است")
-      .setMessage("آیا می‌خواهید نسخه جدید را دانلود کنید؟")
-      .setPositiveButton("بروزرسانی", (d, i) -> downloadUpdate())
-      .setNegativeButton("بعداً", null)
-      .show();
-  }
-  
-  private void downloadUpdate() {
-    Toast.makeText(this, "در حال دانلود...", Toast.LENGTH_SHORT).show();
-    new Thread(() -> {
-      boolean success = updateManager.downloadUpdate();
-      runOnUiThread(() -> {
-        if (success) {
-          Toast.makeText(this, "بروزرسانی دانلود شد! لطفاً اپلیکیشن را ببندید و دوباره باز کنید.", Toast.LENGTH_LONG).show();
-        } else {
-          Toast.makeText(this, "خطا در دانلود", Toast.LENGTH_SHORT).show();
-        }
-      });
-    }).start();
-  }
-  
   protected void onNewIntent(Intent i){super.onNewIntent(i);w.evaluateJavascript("smsCheck()",null);}
   public void onBackPressed(){moveTaskToBack(true);}
   

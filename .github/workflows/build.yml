@@ -32,13 +32,13 @@ jobs:
       - name: Validate Gradle wrapper
         run: ./gradlew --version
 
-      - name: Build unsigned release APK
-        run: ./gradlew --no-daemon clean assembleRelease
+      - name: Build debug APK (automatically signed for installation)
+        run: ./gradlew --no-daemon clean assembleDebug
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: personal-sms-release
-          path: app/build/outputs/apk/release/*.apk
+          name: personal-app-debug
+          path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
