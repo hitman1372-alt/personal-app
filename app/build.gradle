@@ -23,6 +23,10 @@ android {
     buildTypes {
         release {
             minifyEnabled false
+            // Sign the CI APK so Android can install it.
+            // For production/distributable updates, replace this with a private
+            // release keystore stored securely in GitHub Actions secrets.
+            signingConfig signingConfigs.debug
         }
         debug {
         }
