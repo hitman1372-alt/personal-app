@@ -1,0 +1,834 @@
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><title>مدیریت فردی</title>
+<link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-title" content="مدیریت فردی"><meta name="mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0f766e">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#f1f5f4;color:#111}
+.w{max-width:720px;margin:auto;padding:70px 12px 90px}
+h1{font-size:19px;margin:6px 0;display:flex;justify-content:space-between;align-items:center}
+.c{background:#fff;border-radius:12px;padding:12px;margin:10px 0;box-shadow:0 1px 4px #0001}
+input,select,button,textarea{font:inherit;padding:10px;border:1px solid #cbd5d1;border-radius:8px;background:#fff}
+button{cursor:pointer}.p{background:#0f766e;color:#fff;border:0}.d{color:#b91c1c}
+.r{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.r>*{flex:1;min-width:0}
+.tabs button{flex:1}.tabs .on{background:#0f766e;color:#fff}
+.big{font-size:24px;font-weight:bold;color:#0f766e}
+.it{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #eee;align-items:center}
+.it small{color:#666;display:block}.bar{height:8px;background:#0f766e;border-radius:4px;margin-top:3px}
+#ov{display:none;position:fixed;inset:0;background:transparent;z-index:9}#dr{position:fixed;top:auto;bottom:68px;right:12px;width:min(88vw,300px);max-height:72vh;background:#fff;overflow:auto;padding:12px;z-index:10;box-shadow:0 4px 18px #0005;border-radius:14px}#dr button{display:block;width:100%;text-align:right;margin:6px 0}#dr .x{background:#f1f5f4}#dr .exit{background:#dc2626;color:#fff}.nw{border-right:4px solid #0f766e;padding-right:6px;background:#f0fdfa}.m{display:flex;justify-content:space-between;align-items:center}
+body::before{content:'';position:fixed;inset:0;background:url(header.jpg) center top/min(100vw,760px) auto no-repeat;opacity:.07;z-index:-1;pointer-events:none}
+#tb{position:fixed;bottom:0;left:0;right:0;background:#fffe;border-top:1px solid #cbd5d1;padding:8px 12px;z-index:8;display:flex;justify-content:space-between;align-items:center}
+#tb>button:first-child{background:#0f766e;color:#fff;border:0;font-weight:bold}
+#ov{background:transparent!important}
+.bg{display:block;width:100%;margin:8px 0;padding:16px;font-size:16px;background:#fff;border:1px solid #0f766e;color:#0f766e;font-weight:bold;border-radius:12px}
+#tp{position:fixed;top:8px;left:8px;display:flex;gap:6px;z-index:12}#tp button{background:#fffe;border:1px solid #0f766e;color:#0f766e;font-weight:bold;border-radius:10px;padding:8px 12px}
+.card{background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;border-radius:16px;padding:20px;margin:12px 0;box-shadow:0 4px 12px #0003}
+.card-btn{background:#fff;color:#0f766e;border:0;padding:16px;border-radius:12px;font-size:15px;font-weight:bold;text-align:center;margin:8px 0;box-shadow:0 2px 8px #0002;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.card-btn:active{transform:scale(0.98)}
+.file-item{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin:8px 0;display:flex;align-items:center;gap:12px}
+.file-icon{width:48px;height:48px;background:#0f766e;color:#fff;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
+.file-info{flex:1;min-width:0}
+.file-name{font-weight:bold;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-size{font-size:12px;color:#64748b;margin-top:2px}
+.file-actions{display:flex;gap:6px}
+.file-actions button{padding:8px 12px;font-size:13px;border-radius:8px}
+.inst-card{background:#fff;border:2px solid #0f766e;border-radius:12px;padding:14px;margin:10px 0}
+.inst-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.inst-name{font-weight:bold;font-size:16px;color:#0f766e}
+.inst-amt{font-size:14px;color:#666}
+.inst-pay{background:#0f766e;color:#fff;border:0;padding:10px 16px;border-radius:8px;font-weight:bold;margin-top:8px;width:100%}
+.alert-box{background:#fef2f2;border-left:4px solid #dc2626;padding:12px;margin:8px 0;border-radius:6px;color:#991b1b}
+.sugg{position:absolute;background:#fff;border:1px solid #cbd5d1;border-radius:8px;max-height:200px;overflow:auto;z-index:20;box-shadow:0 4px 12px #0003;width:100%}
+.sugg-item{padding:10px;cursor:pointer;border-bottom:1px solid #eee}
+.sugg-item:hover{background:#f0fdfa}
+.sugg-item:last-child{border-bottom:0}
+/* v1.10.20: استایل نمودار دسته‌بندی مخارج */
+.cat-chart{padding:16px}
+.cat-chart-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.cat-chart-head b{font-size:16px;color:#115e59}
+.cat-chart-head small{color:#64748b;font-size:11px}
+.cat-total{display:flex;justify-content:space-between;align-items:baseline;background:linear-gradient(135deg,#fef2f2,#fff1f2);border:1px solid #fecaca;border-radius:12px;padding:10px 12px;margin:8px 0 14px}
+.cat-total .v{font-size:20px;font-weight:800;color:#b91c1c;letter-spacing:-.3px}
+.cat-total .l{font-size:11px;color:#9f1239}
+.cat-row{margin:11px 0}
+.cat-row-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px;font-size:13px}
+.cat-name{font-weight:700;color:#172b2a;display:flex;align-items:center;gap:6px;min-width:0}
+.cat-name .dot{width:9px;height:9px;border-radius:3px;flex-shrink:0}
+.cat-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat-val{display:flex;align-items:center;gap:6px;flex-shrink:0;direction:ltr}
+.cat-val b{font-size:13px;color:#111;font-variant-numeric:tabular-nums}
+.cat-val .pct{font-size:11px;font-weight:800;color:#fff;background:#0f766e;border-radius:20px;padding:2px 7px;min-width:38px;text-align:center}
+.cat-track{height:9px;background:#eef2f1;border-radius:6px;overflow:hidden}
+.cat-fill{height:100%;border-radius:6px;transition:width .5s ease}
+.cat-meta{font-size:10px;color:#94a3b8;margin-top:3px}
+.cat-empty{color:#64748b;font-size:13px;text-align:center;padding:14px 0}
+@media(min-width:900px){.w{padding:70px 24px 90px}}
+.hdr{position:sticky;top:0;background:#fff;z-index:7;padding:12px;border-radius:12px;margin-bottom:12px;box-shadow:0 2px 8px #0001}
+.pend-badge{background:#dc2626!important;border-color:#dc2626!important}
+.shop-item{display:flex;align-items:center;gap:10px;padding:10px;border-bottom:1px solid #eee}
+.shop-item input[type="checkbox"]{width:20px;height:20px;cursor:pointer}
+.shop-item label{flex:1;cursor:pointer}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:100}
+.modal{background:#fff;border-radius:16px;padding:20px;max-width:90vw;width:400px;box-shadow:0 8px 24px rgba(0,0,0,0.2)}
+.modal h3{margin:0 0 16px;color:#0f766e}
+.modal input{width:100%;margin-bottom:12px}
+.modal .r{margin-top:12px}
+
+.sms-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.sms-tools button{padding:11px 6px}
+.sms-msg{border:1px solid #e2e8f0;border-radius:10px;padding:11px;margin:9px 0;background:#fff}
+.sms-msg small{color:#64748b;display:block;margin:4px 0}
+.sms-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;font-size:13px;margin:8px 0}
+.sms-tag{display:inline-block;border-radius:20px;padding:3px 8px;background:#f1f5f9;font-size:11px;color:#334155}
+.sms-tag.spam{background:#fff7ed;color:#9a3412}.sms-tag.bank{background:#ecfdf5;color:#166534}
+.sms-note{font-size:12px;color:#64748b;line-height:1.8}
+
+/* v1.9 visual refresh */
+:root{color-scheme:light;--brand:#0f766e;--brand2:#0d9488;--ink:#172b2a;--muted:#64748b;--line:#e2e8f0;--surface:#fff}
+body{background:linear-gradient(180deg,#edf7f5 0,#f6f8fa 260px,#f6f8fa 100%);color:var(--ink);font-family:Tahoma,"Vazirmatn",Arial,sans-serif}
+.w{max-width:760px;padding:76px 14px 100px}
+.c{border:1px solid #e8efee;border-radius:17px;padding:16px;margin:12px 0;box-shadow:0 5px 18px #0f766e0b;background:#fff}
+input,select,button,textarea{border-radius:11px;min-height:42px;border-color:#d6e2df}input:focus,select:focus,textarea:focus{outline:2px solid #99f6e4;border-color:#0f766e}
+button{transition:transform .12s,box-shadow .12s}button:active{transform:translateY(1px)}
+.p,#tb>button:first-child{background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff;border:0;font-weight:700}
+.card{background:linear-gradient(135deg,#115e59,#0d9488);border-radius:20px;box-shadow:0 10px 24px #0f766e2b}
+.card-btn{border:1px solid #dcebe8;box-shadow:0 3px 12px #0f766e0d;min-height:54px}
+#dr{border:1px solid #dcebe8;box-shadow:0 14px 40px #0f172a30;border-radius:18px;padding:14px}
+#dr button{text-align:right;padding:13px 14px;border:1px solid #edf2f1;background:#fff;font-weight:600}
+#tb{padding:9px 14px;background:#ffffffed;backdrop-filter:blur(12px);border-color:#e2e8f0}
+#tp button{box-shadow:0 3px 12px #0f766e14;background:#fff}
+.tabs{gap:7px}.tabs button{font-size:13px;padding:10px 4px}.tabs .on{background:#0f766e;border:0;border-radius:10px}
+.it{padding:12px 2px;border-color:#edf2f1}.big{font-size:27px;letter-spacing:-.4px}
+.shop-row{display:flex;align-items:center;gap:10px;padding:13px;border:1px solid #e6eeec;border-radius:13px;margin:8px 0;background:#fbfefd;transition:all .2s}
+.shop-row.checked{background:#f0fdf4;border-color:#86efac;opacity:.6}
+.shop-row input[type="checkbox"]{width:22px;height:22px;cursor:pointer;accent-color:#0d9488}
+.shop-row .shop-title{font-weight:700;flex:1}.shop-row small{color:#64748b;display:block;margin-top:3px;font-size:11px}
+.shop-row .shop-qty{background:#fef3c7;color:#92400e;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:700;margin-right:6px}
+.shop-actions{display:flex;gap:6px}.shop-actions button{padding:7px 10px;min-height:36px}
+.shop-filter{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
+.shop-filter button{padding:8px 12px;border:1px solid #d1d5db;background:#fff;font-size:12px;min-height:36px;flex:1}
+.shop-filter button.active{background:#0f766e;color:#fff;border-color:#0f766e}
+.shop-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.shop-stat{text-align:center;padding:10px;background:linear-gradient(135deg,#f0fdfa,#ecfdf5);border:1px solid #99f6e4;border-radius:10px}
+.shop-stat-val{font-size:20px;font-weight:800;color:#0d9488}
+.shop-stat-label{font-size:10px;color:#115e59;margin-top:2px}
+.auth-screen{position:fixed;inset:0;background:linear-gradient(145deg,#0f3f3c,#0f766e 55%,#14b8a6);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px}
+.auth-card{width:min(100%,420px);background:#fff;border-radius:22px;padding:24px;box-shadow:0 20px 60px #042f2e55}
+.auth-card h2{margin:0 0 8px;color:#115e59}.auth-card p{color:#64748b;font-size:13px;line-height:1.9}
+.auth-card input,.auth-card select{width:100%;margin:7px 0}.auth-card button{width:100%;margin-top:8px}
+.role-pill{display:inline-block;background:#ccfbf1;color:#115e59;border-radius:20px;padding:5px 10px;font-size:12px;font-weight:bold}
+
+html,body{width:100%;min-width:0;margin:0}body{overflow-x:hidden}.w{display:block;width:100%;max-width:760px;margin:0 auto;padding-left:14px;padding-right:14px}#pg,#dc{width:100%;min-width:0}.card,.card-btn{max-width:100%}\n</style></head><body><div class="w">
+<div id="pg" style="display:none"></div>
+<div id="tp"><button onclick="go('noti')" style="position:relative" title="اعلان‌ها">🔔<b id="bdg" style="display:none;position:absolute;top:-6px;left:-6px;background:#b91c1c;color:#fff;border-radius:10px;font-size:11px;padding:1px 6px"></b></button><button onclick="go('kart')" id="kartBtn">📋 کارتابل</button></div>
+<div id="tb"><button onclick="openM()">☰ منو</button></div><div id="ov" onclick="if(event.target===this)closeM()"><div id="dr"></div></div>
+</div>
+<script>
+/* اصلاح 1.10.1: سازگاری نوع/مبلغ/تاریخ تراکنش‌های قدیمی در جمع مخارج */
+const CATS_ICONS={
+  'خوراک':'🍲',
+  'حمل‌ونقل':'🚗',
+  'خرید':'🛍️',
+  'قبوض':'💵',
+  'سلامت':'⚕️',
+  'تفریح':'🎮',
+  'اجاره/قسط':'🏠',
+  'سایر':'💰'
+};
+let CATS=['خوراک','حمل‌ونقل','خرید','قبوض','سلامت','تفریح','اجاره/قسط','سایر'];
+const CATI=['حقوق','واریز','درآمد','سود','هدیه','فروش','سایر درآمد'];
+const MN=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+const S3H='gift.nodrive.ir',S3B='09391923535main',PFX='Personal/';
+const KEYS_LS='personalKeysV1';
+function loadKeysFromAndroid(){try{if(typeof Android!=='undefined'&&Android.getS3Keys){const k=Android.getS3Keys();if(k&&k!=='[]'){const p=JSON.parse(k);if(p&&p.length===2&&p[0]&&p[1]){localStorage.setItem(KEYS_LS,JSON.stringify({a:p[0],s:p[1]}));return true}}}}catch(e){}return false}
+function saveKeysToAndroid(a,s){try{if(typeof Android!=='undefined'&&Android.saveS3Keys){Android.saveS3Keys(a,s)}}catch(e){}}
+function userKeysKey(){return KEYS_LS+'_'+(localStorage.getItem('personalAuthViewAs')||localStorage.getItem('personalAuthCurrent')||'guest')}
+function getKeys(){let v=null;try{v=JSON.parse(localStorage.getItem(userKeysKey())||'null')}catch(e){}if(v&&v.a&&v.s)return v;const cu=localStorage.getItem('personalAuthCurrent'),activeName=localStorage.getItem('personalAuthViewAs')||cu,u=authUsersSafe().find(x=>x.username===activeName);if(!u||u.role==='سازنده'){try{v=JSON.parse(localStorage.getItem(KEYS_LS)||'null')}catch(e){}if(!(v&&v.a&&v.s)){loadKeysFromAndroid();try{v=JSON.parse(localStorage.getItem(KEYS_LS)||'null')}catch(e){}}if(v&&v.a&&v.s){localStorage.setItem(userKeysKey(),JSON.stringify(v));return v}}return null}
+function authUsersSafe(){try{return JSON.parse(localStorage.getItem('personalLocalUsersV1')||'[]')}catch(e){return []}}
+function resetKeys(){localStorage.removeItem(userKeysKey());localStorage.removeItem(KEYS_LS)}
+const K='personalExpV1';let D=JSON.parse(localStorage.getItem(K)||'{"items":[]}');D.rec=D.rec||[];D.bud=D.bud||{v:0,ts:0};D.tasks=D.tasks||[];D.nts=D.nts||[];D.mem=D.mem||[];D.inst=D.inst||[];D.bills=D.bills||[];D.billSenders=D.billSenders||[];D.smsSenders=D.smsSenders||[];D.shopping=D.shopping||[];D.shoppingArc=D.shoppingArc||[];D.pending=D.pending||[];D.insurance=D.insurance||[];D.smsRules=D.smsRules||[];D.smsState=D.smsState||{};D.customCats=D.customCats||[];D.customCatsI=D.customCatsI||[];D.shopCats=D.shopCats||[];try{(function(){let ch=0;const fix=r=>{if(!r||typeof r!=='object')return;const c=String(r.c??r.category??'').trim();if(CATI.includes(c)&&r.ty!=='i'){r.ty='i';ch++}};D.items.forEach(fix);D.rec.forEach(fix);if(ch)localStorage.setItem(K,JSON.stringify(D));})()}catch(e){}const ME_K='personalMeV1',VER='1.10.20';let ME=localStorage.getItem(ME_K)||'';let REAL=ME;let TY='e';let cur=null,TAB=1;
+const $=i=>document.getElementById(i);
+let lastNav=dayP;
+function setAddType(t){
+ const s=$('ct'),cr=$('customCatRow'),delBtn=$('delCatBtn');
+ if(s){
+  const base=t==='i'?CATI:CATS,custom=t==='i'?D.customCatsI:D.customCats;
+  const values=[...new Set([...(base||[]),...(custom||[])])];
+  s.replaceChildren();
+  values.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;s.appendChild(o)});
+  const add=document.createElement('option');add.value='_custom';add.textContent='➕ افزودن دسته جدید…';s.appendChild(add);
+  s.disabled=false;s.selectedIndex=0;
+  s.onchange=function(){
+   if(cr)cr.style.display=this.value==='_custom'?'flex':'none';
+   if(delBtn)delBtn.style.display=(this.value&&this.value!=='_custom'&&custom.includes(this.value))?'inline-block':'none';
+   if(this.value==='_custom')$('customCat')?.focus()
+  };
+ }
+ if(cr)cr.style.display='none';
+ if(delBtn)delBtn.style.display='none';
+}
+function toast(m){let t=$('ts');if(!t){t=document.createElement('div');t.id='ts';t.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;z-index:20;max-width:90vw';document.body.appendChild(t)}t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',3500)}
+function P(title,fn){$('pg').style.display='block';$('pg').innerHTML='<div id="dc"></div>';scrollTo(0,0);if(fn)fn()}
+function dayP(){lastNav=dayP;P('امروز',()=>{const t=today(),L=all();const mo=L.filter(x=>{const q=expenseDate(x);return q.y===t.y&&q.m===t.m});const moE=ex(mo).reduce((s,x)=>s+amountValue(x),0);const paid= D.inst.filter(x=>x.paid&&(()=>{const q=expenseDate({y:x.paidY||x.y,m:x.paidM||x.m,d:x.paidD||x.d,ts:x.paidAt||x.ts});return q.y===t.y&&q.m===t.m})());const paidSum=paid.reduce((a,x)=>a+(+x.amount||0),0);$('dc').innerHTML='<button class="card" style="width:100%;text-align:right;color:#fff" onclick="monthDetailsP()"><div style="font-size:14px;margin-bottom:4px">مجموع خرج '+MN[t.m-1]+' · جزئیات</div><div style="font-size:28px;font-weight:bold">'+nf(moE)+' تومان</div><small style="opacity:0.9">'+todayLabel()+'</small></button><button class="card" style="width:100%;text-align:right;color:#fff;background:linear-gradient(135deg,#155e75,#0891b2)" onclick="paidInstallmentsP()"><div style="font-size:14px;margin-bottom:4px">مجموع اقساط پرداخت‌شده این ماه · جزئیات</div><div style="font-size:26px;font-weight:bold">'+nf(paidSum)+' تومان</div><small>تعداد اقساط: '+en2fa(paid.length)+'</small></button><button class="card-btn" onclick="newP()">➕ خرج جدید</button><button class="card-btn" onclick="showShopModal()">🛒 اضافه کردن مایحتاج روزانه</button>'})}
+function monthDetailsP(){const t=today(),items=all().filter(x=>{const q=expenseDate(x);return q.y===t.y&&q.m===t.m&&isExpense(x)});P('جزئیات مخارج ماه',()=>{let h='<div class="c"><b>مخارج '+MN[t.m-1]+' '+en2fa(t.y)+'</b><div class="big">'+nf(items.reduce((a,x)=>a+amountValue(x),0))+' تومان</div></div><div class="c">';if(!items.length)h+='<p>موردی ثبت نشده است</p>';items.forEach(x=>h+='<div class="it"><div><b>'+esc(x.c||'سایر')+'</b><br><small>'+esc(x.n||'-')+'</small></div><b>'+nf(amountValue(x))+' تومان</b></div>');$('dc').innerHTML=h+'</div>'})}
+function paidInstallmentsP(){const t=today(),items=D.inst.filter(x=>x.paid&&(()=>{const q=expenseDate({y:x.paidY||x.y,m:x.paidM||x.m,d:x.paidD||x.d,ts:x.paidAt||x.ts});return q.y===t.y&&q.m===t.m})());P('اقساط پرداخت‌شده ماه',()=>{let h='<div class="c"><b>جمع پرداختی اقساط '+MN[t.m-1]+'</b><div class="big">'+nf(items.reduce((a,x)=>a+(+x.amount||0),0))+' تومان</div></div><div class="c">';if(!items.length)h+='<p>هنوز قسطی در این ماه پرداخت نشده است</p>';items.forEach(x=>h+='<div class="it"><div><b>'+esc(x.name)+'</b><br><small>پرداخت: '+en2fa((x.paidD||x.d)+'/'+(x.paidM||x.m)+'/'+(x.paidY||x.y))+'</small></div><b>'+nf(x.amount)+' تومان</b></div>');$('dc').innerHTML=h+'</div>'})}
+function arcP(){
+ lastNav=arcP;
+ const t=today();
+ cur={y:t.y,m:t.m,d:1};
+ TAB=1;
+ P('بایگانی مخارج',()=>{
+  $('pg').innerHTML='<div id="fm"><div class="c"><div class="r"><input id="am" type="text" inputmode="numeric" placeholder="مبلغ (تومان)"><select id="ct" aria-label="دسته‌بندی مخارج"></select></div><div class="r" id="customCatRow" style="display:none"><input id="customCat" placeholder="نام دسته جدید"></div><div class="r"><input id="nt" placeholder="توضیح (اختیاری)"></div><div class="r"><input id="jd" type="text" inputmode="numeric" placeholder="روز" style="flex:1" value="'+en2fa(t.d)+'"><input id="jm" type="text" inputmode="numeric" placeholder="ماه" style="flex:1" value="'+en2fa(t.m)+'"><input id="jy" type="text" inputmode="numeric" placeholder="سال" style="flex:1.2" value="'+en2fa(t.y)+'"></div><div class="r" style="font-size:13px;gap:6px"><label style="flex:1;display:flex;align-items:center;gap:4px"><input type="radio" name="nty" value="e" checked onchange="setAddType(\'e\')"> خرج</label><label style="flex:1;display:flex;align-items:center;gap:4px"><input type="radio" name="nty" value="i" onchange="setAddType(\'i\')"> درآمد</label></div><div class="r"><button class="p" onclick="add()">➕ ثبت</button><label style="flex:1;display:flex;align-items:center;gap:4px;font-size:13px"><input type="checkbox" id="rc" style="padding:0"> تکراری ماهانه</label></div></div></div><div id="vw"><div class="r tabs"><button id="t1" onclick="tab(1)">امروز</button><button id="t2" onclick="tab(2)">ماه</button><button id="t3" onclick="tab(3)">همه موارد</button><button id="t4" onclick="tab(4)">تنظیمات</button></div><div id="v1"></div><div id="v2" style="display:none"></div><div id="v3" style="display:none"></div><div id="v4" style="display:none"></div></div>';
+  setAddType('e');
+  render();
+ });
+}
+function newP(){arcP()}
+function go(p){if(p==='noti'){noti()}else if(p==='kart'){kart()}else if(p==='banking'){bankingP()}else if(p==='sync'){syncPage()}else if(p==='shop'){shoppingP()}}
+function syncPage(){lastNav=syncPage;P('همگام‌سازی',()=>{const hasKeys=!!getKeys();let h='<div class="c"><b>همگام‌سازی اطلاعات</b><p style="color:#666;font-size:13px">برای همگام‌سازی اطلاعات، کلیدهای S3 خود را وارد کنید:</p><input id="ka" placeholder="کلید دسترسی (Access Key)"><input id="ks" type="password" placeholder="کلید امنیتی (Secret Key)"><button class="p" onclick="const a=$(\'ka\').value.trim(),s=$(\'ks\').value.trim();if(!a||!s){toast(\'هر دو کلید الزامی است\');return}localStorage.setItem(userKeysKey(),JSON.stringify({a,s}));toast(\'ذخیره شد ✅\');sync()">ذخیره و همگام‌سازی</button>'+(hasKeys?'<button class="card-btn" onclick="sync()">🔄 همگام‌سازی</button><button class="card-btn" onclick="verifyS3()">🔍 بررسی فایل S3</button><button class="card-btn" onclick="if(confirm(\'کلیدها حذف شوند؟\')){resetKeys();toast(\'پاک شد\');syncPage()}">حذف کلیدها</button>':'')+'</div>';h+='<div class="c" style="color:#666;font-size:12px"><b>نسخه '+VER+'</b><br>✅ ذخیره خودکار در فضای ابری پس از هر تغییر<br>✅ بازیابی اطلاعات پروفایل هنگام ورود<br>✅ ذخیره خودکار کلیدها<br><br><b>موارد این پروفایل:</b><br>مخارج: '+D.items.length+' | اقساط: '+D.inst.length+' | قبوض: '+D.bills.length+' | خرید: '+D.shopping.length+'<br><br><b>مهم:</b> در این نسخه کلید S3 بین کاربران مشترک است؛ جداسازی پوشه‌ها در سطح برنامه انجام می‌شود و کاربر دارای همان کلید از نظر فنی می‌تواند به فایل سایر کاربران نیز دسترسی پیدا کند.</div>';$('dc').innerHTML=h})}
+function esc(h){return h.replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function nf(n){return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g,',')}
+function fa2en(s){return s.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))}
+function en2fa(s){return s.toString().replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d])}
+function persianParts(date){const f=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{year:'numeric',month:'numeric',day:'numeric'});const p=Object.fromEntries(f.formatToParts(date).map(x=>[x.type,x.value]));return[Number(p.year),Number(p.month),Number(p.day)]}
+function today(){const j=persianParts(new Date());return{y:j[0],m:j[1],d:j[2]}}
+function todayLabel(){const t=today();return 'امروز '+en2fa(t.d)+' '+MN[t.m-1]+' '+en2fa(t.y)+' · '+new Date().toLocaleDateString('fa-IR',{weekday:'long'})}
+function g2j(gy,gm,gd){return persianParts(new Date(gy,gm-1,gd,12))}
+function j2g(jy,jm,jd){const start=new Date(jy+621,0,1,12);for(let i=0;i<370;i++){const q=new Date(start.getTime()+i*86400000),p=persianParts(q);if(p[0]===jy&&p[1]===jm&&p[2]===jd)return[q.getFullYear(),q.getMonth()+1,q.getDate()]}return[jy+621,3,21]}
+
+// ---------- v1.10.18: تبدیل تاریخ و وضعیت قسط ----------
+function gregToJalali(gy,gm,gd){return g2j(gy,gm,gd)}
+function jalaliToGreg(jy,jm,jd){return j2g(jy,jm,jd)}
+function gregToJalaliStr(d){const p=g2j(d.getFullYear(),d.getMonth()+1,d.getDate());return p[0]+'/'+p[1]+'/'+p[2]}
+function jToday12(){const t=today(),g=j2g(t.y,t.m,t.d);return new Date(g[0],g[1]-1,g[2],12)}
+function calcInstStatus(ins){
+ const g=j2g(ins.y,ins.m,ins.d),due=new Date(g[0],g[1]-1,g[2],12);
+ const days=Math.round((due-jToday12())/86400000);
+ const count=Number(ins.count)||0,paidCount=Number(ins.paidCount)||0;
+ const remain=count?Math.max(0,count-paidCount):0;
+ let label,color;
+ if(days<0){label='گذشته · '+en2fa(Math.abs(days))+' روز';color='#dc2626'}
+ else if(days===0){label='سررسید امروز';color='#dc2626'}
+ else if(days<=3){label=en2fa(days)+' روز مانده';color='#ea580c'}
+ else if(days<=7){label=en2fa(days)+' روز مانده';color='#ca8a04'}
+ else {label=en2fa(days)+' روز مانده';color='#0f766e'}
+ return {days,label,color,due,remain,remainingAmount:remain*(Number(ins.amount)||0),nextText:gregToJalaliStr(due)}
+}
+function instSummary(){
+ const act=(D.inst||[]).filter(x=>!x.paid);
+ let amount=0,count=0;
+ act.forEach(x=>{const st=calcInstStatus(x);amount+=st.remainingAmount||Number(x.amount)||0;count+=st.remain||1});
+ return {amount,count,items:act.length};
+}
+function expenseDate(x){
+ // تاریخ شمسی ثبت‌شده، مرجع اصلی است؛ dt/ts ممکن است در داده‌های قدیمی زمان ایجاد رکورد باشد.
+ const num=v=>Number(fa2en(String(v??'')).replace(/[^0-9.-]/g,''));
+ const y=num(x.y??x.jy),m=num(x.m??x.jm),d=num(x.d??x.jd);
+ if(y>=1300&&y<=1500&&m>=1&&m<=12&&d>=1&&d<=(m<=6?31:m<=11?30:30))return{y,m,d};
+ const raw=x.dt??x.date??x.timestamp??x.ts;
+ let date=null;
+ if(typeof raw==='string'&&!/^\\d+(\\.\\d+)?$/.test(raw)){const parsed=Date.parse(raw);if(Number.isFinite(parsed))date=new Date(parsed)}
+ else {const stamp=num(raw);if(Number.isFinite(stamp)&&stamp>0)date=new Date(stamp<100000000000?stamp*1000:stamp)}
+ if(date&&!Number.isNaN(date.getTime())){const p=persianParts(date);return{y:p[0],m:p[1],d:p[2]}}
+ const p=persianParts(new Date());return{y:p[0],m:p[1],d:p[2]};
+}
+function transactionType(x){
+ if(!x||typeof x!=='object')return'';
+ const raw=x.ty??x.type??x.kind??x.transactionType??x.direction??x.transaction_type??'';
+ const v=String(raw).trim().toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک');
+ const INC=['i','income','credit','in','incoming','deposit','واریز','درآمد','دریافتی','ورودی'];
+ const EXP=['e','expense','expenses','cost','debit','out','outgoing','withdrawal','payment','مصرف','مصارف','خرج','هزینه','هزینه‌ها','مخارج','برداشت','پرداخت','خروجی'];
+ const rawInc=INC.includes(v)||x.isIncome===true||x.income===true;
+ const rawExp=EXP.includes(v)||x.isExpense===true||x.expense===true;
+ // دسته‌بندی حرف آخر را می‌زند: «درآمد» هیچ‌وقت خرج حساب نمی‌شود حتی اگر ty اشتباه ذخیره شده باشد.
+ const cat=String(x.c??x.category??x.cat??'').trim().replace(/ي/g,'ی').replace(/ك/g,'ک');
+ if(typeof CATI!=='undefined'&&CATI.includes(cat))return'i';
+ if(['درآمد','درآمدی','حقوق','واریز','سود','هدیه','فروش','افتتاحیه','واریز نقدی','سایر درآمد'].includes(cat))return'i';
+ if(rawInc)return'i';
+ if(rawExp)return'e';
+ if(typeof CATS!=='undefined'&&CATS.includes(cat))return'e';
+ if(amountValue(x)>0)return'e';
+ return'';
+}
+function amountValue(x){
+ if(!x||typeof x!=='object')return 0;
+ // داده‌های قدیمی ممکن است a=0 داشته باشند اما مبلغ واقعی در amount یا فیلدهای هم‌نام باشد.
+ const keys=['amount','a','amt','mablagh','مبلغ','amountToman','mablaghToman','totalAmount','transactionAmount','price','sum','total','cost','value','debit','out'];
+ const parse=v=>{
+  if(v===null||v===undefined||typeof v==='object')return 0;
+  let s=fa2en(String(v)).replace(/[٬،,\s]/g,'').replace(/[^0-9.-]/g,'');
+  const n=Number(s);return Number.isFinite(n)&&n>0?n:0;
+ };
+ for(const k of keys){const n=parse(x[k]);if(n>0)return n}
+ // بعضی نسخه‌های قدیمی مبلغ را داخل شیء تو در تو نگه می‌داشتند.
+ for(const k of ['data','transaction','details','meta'])if(x[k]&&typeof x[k]==='object'){
+  const n=amountValue(x[k]);if(n>0)return n;
+ }
+ return 0;
+}
+function isExpense(x){return transactionType(x)==='e'}
+function isIncome(x){return transactionType(x)==='i'}
+function normalizeTransaction(x){
+ if(!x||typeof x!=='object')return null;
+ const o={...x};
+ const recoveredAmount=amountValue(o);
+ if(recoveredAmount>0&&(!(Number(fa2en(String(o.a??0)))>0)))o.a=recoveredAmount;
+ if(o.ty===undefined||o.ty==='')o.ty=transactionType(o);
+ if(o.y===undefined&&o.jy!==undefined)o.y=o.jy;
+ if(o.m===undefined&&o.jm!==undefined)o.m=o.jm;
+ if(o.d===undefined&&o.jd!==undefined)o.d=o.jd;
+ if(o.id===undefined||o.id===null||o.id===''){
+  const q=expenseDate(o);o.id='legacy-'+[q.y,q.m,q.d,transactionType(o),amountValue(o),String(o.c??o.category??''),String(o.n??o.note??'')].join('|');
+ }
+ return o;
+}
+function mergeRecords(localRows,cloudRows){
+ const out=[],seen=new Map();
+ const occurrence={local:new Map(),cloud:new Map()};
+ const add=(raw,source)=>{
+  const x=normalizeTransaction(raw);if(!x)return;
+  if(raw.id===undefined||raw.id===null||raw.id===''){const base=[expenseDate(x).y,expenseDate(x).m,expenseDate(x).d,transactionType(x),amountValue(x),String(x.c??x.category??''),String(x.n??x.note??'')].join('|');const n=(occurrence[source].get(base)||0)+1;occurrence[source].set(base,n);x.id='legacy-'+base+'#'+n;}
+  const id=String(x.id);
+  const old=seen.get(id);
+  if(!old){seen.set(id,{x,source});out.push(x);return}
+  const oldStamp=Number(old.x.updatedAt||old.x.modifiedAt||old.x.ts||old.x.dt||0);
+  const newStamp=Number(x.updatedAt||x.modifiedAt||x.ts||x.dt||0);
+  const preferred=newStamp>=oldStamp?x:old.x;
+  // Keep a valid archived state and non-empty legacy fields if the newer copy omitted them.
+  const merged={...old.x,...x,...preferred};
+  ['y','m','d','a','ty','c','n','dt','ts','arc'].forEach(k=>{
+   if((merged[k]===undefined||merged[k]===null||merged[k]==='')&&old.x[k]!==undefined)merged[k]=old.x[k];
+   if((merged[k]===undefined||merged[k]===null||merged[k]==='')&&x[k]!==undefined)merged[k]=x[k];
+  });
+  const idx=out.findIndex(z=>String(z.id)===id);if(idx>=0)out[idx]=merged;seen.set(id,{x:merged,source});
+ };
+ (localRows||[]).forEach(x=>add(x,'local'));
+ (cloudRows||[]).forEach(x=>add(x,'cloud'));
+ return out;
+}
+function live(){return D.items.filter(x=>!x.arc)}
+function all(){return D.items}
+function ex(a){return a.filter(isExpense)}
+function inc(a){return a.filter(isIncome)}
+function dataKey(){return K+'_'+(localStorage.getItem('personalAuthViewAs')||localStorage.getItem('personalAuthCurrent')||'legacy')}
+let cloudSaveTimer=null,cloudSaveBusy=false,cloudSaveAgain=false;function save(){localStorage.setItem(dataKey(),JSON.stringify(D));if(localStorage.getItem(AUTH_CUR)){clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(()=>cloudSaveProfile(),700)}}
+async function cloudSaveProfile(){if(!getKeys()||!localStorage.getItem(AUTH_CUR))return;if(cloudSaveBusy){cloudSaveAgain=true;return}cloudSaveBusy=true;try{const reg=await cloudUsersRead();const me=localStorage.getItem(AUTH_CUR);let cloudUser=reg?.users?.find(x=>x.username===me);const localUser=authUsers().find(x=>x.username===me);if(!cloudUser&&localUser?.role==='سازنده'&&!(reg?.users||[]).length){reg.users=authUsers().map(x=>({...x,active:x.active!==false}));await cloudUsersWrite(reg);cloudUser=reg.users.find(x=>x.username===me)}if(!cloudUser||cloudUser.active===false||reg?.revokedDevices?.some(x=>x.id===currentDeviceId()&&x.username===me)||cloudUser.hash!==localUser?.hash){authLogout();throw Error('دسترسی حساب یا دستگاه لغو شده یا رمز تغییر کرده است')}const u=encodeURIComponent(localStorage.getItem(AUTH_VIEW)||localStorage.getItem(AUTH_CUR));const r=await s3('PUT','users/'+u+'/data.json',JSON.stringify({...D,_meta:{username:u,updatedAt:Date.now(),schema:2}}));if(!r||!r.ok)throw Error('HTTP '+(r?r.status:'network'));localStorage.setItem('personalCloudLastSave_'+u,Date.now())}catch(e){localStorage.setItem('personalCloudPending_'+(localStorage.getItem(AUTH_VIEW)||localStorage.getItem(AUTH_CUR)),'1')}finally{cloudSaveBusy=false;if(cloudSaveAgain){cloudSaveAgain=false;cloudSaveProfile()}}}
+async function cloudLoadProfile(username){
+ clearTimeout(cloudSaveTimer);
+ const key='users/'+encodeURIComponent(username)+'/data.json';
+ const r=await s3('GET',key);if(!r)return false;
+ if(r.status===404)return false;
+ if(!r.ok)throw Error('بارگیری اطلاعات ابری: '+r.status);
+ const cloud=await r.json();if(!cloud||!Array.isArray(cloud.items))throw Error('ساختار فایل ابری معتبر نیست؛ اطلاعات گوشی دست‌نخورده باقی ماند');
+ const local=D||emptyData();
+ const merged=Object.assign(emptyData(),cloud);
+ merged.items=mergeRecords(local.items,cloud.items);
+ const arrays=['rec','tasks','nts','mem','inst','bills','billSenders','smsSenders','shopping','shoppingArc','pending','insurance','smsRules'];
+ arrays.forEach(k=>{
+  const l=Array.isArray(local[k])?local[k]:[],c=Array.isArray(cloud[k])?cloud[k]:[];
+  const keyOf=x=>String(x?.id??x?.ref??x?.name??x?.number??JSON.stringify(x));
+  const m=new Map();l.forEach(x=>m.set(keyOf(x),x));c.forEach(x=>{const id=keyOf(x);if(!m.has(id))m.set(id,x);else m.set(id,{...m.get(id),...x})});
+  merged[k]=Array.from(m.values());
+ });
+ merged.smsState={...(local.smsState||{}),...(cloud.smsState||{})};
+ merged.bud=(Number(cloud.bud?.ts||0)>=Number(local.bud?.ts||0)?cloud.bud:local.bud)||{v:0,ts:0};
+ D=merged;saveLocalOnly();
+ // Push the merged result only after a successful cloud read and merge.
+ const put=await s3('PUT',key,JSON.stringify({...D,_meta:{username,updatedAt:Date.now(),schema:3,mergedFrom:'local+cloud'}}));
+ if(!put||!put.ok)throw Error('دریافت انجام شد اما ثبت نسخه ادغام‌شده در ابر ناموفق بود');
+ localStorage.removeItem('personalCloudPending_'+username);
+ syncSmsSendersToAndroid(true);return true;
+}
+function saveLocalOnly(){localStorage.setItem(dataKey(),JSON.stringify(D))}
+
+function emptyData(){return{items:[],rec:[],bud:{v:0,ts:0},tasks:[],nts:[],mem:[],inst:[],bills:[],billSenders:[],smsSenders:[],shopping:[],shoppingArc:[],pending:[],insurance:[],smsRules:[],smsState:{}}}
+function loadProfileData(username,role){
+ const key=K+'_'+username;let raw=localStorage.getItem(key);
+ if(!raw&&role==='سازنده'){raw=localStorage.getItem(K);if(raw)localStorage.setItem(key,raw)}
+ D=raw?JSON.parse(raw):emptyData();D=Object.assign(emptyData(),D||{});
+ if(!D.shopping||!D.shopping.length){
+  try{const legacy=JSON.parse(localStorage.getItem(K)||'null');if(legacy&&Array.isArray(legacy.shopping))D.shopping=legacy.shopping.slice()}catch(e){}
+ }
+ if(!D.shoppingArc||!D.shoppingArc.length){
+  try{const legacy=JSON.parse(localStorage.getItem(K)||'null');if(legacy&&Array.isArray(legacy.shoppingArc))D.shoppingArc=legacy.shoppingArc.slice()}catch(e){}
+ }
+ try{if(!D.smsRules?.length){const r=JSON.parse(localStorage.getItem('personalSmsRulesV1')||'[]');if(Array.isArray(r))D.smsRules=r}}catch(e){}
+ try{if(!Object.keys(D.smsState||{}).length){const st=JSON.parse(localStorage.getItem('personalSmsStateV1')||'{}');if(st&&typeof st==='object')D.smsState=st}}catch(e){}
+ save();
+}
+async function s3(m,k,b){const K=getKeys();if(!K){toast('ابتدا کلیدها را از تنظیمات وارد کنید');return null}const r='us-east-1',svc='s3',dt=new Date(),amzD=dt.toISOString().replace(/[:\-]|\.\d{3}/g,''),dateS=amzD.slice(0,8),credS=dateS+'/'+r+'/'+svc+'/aws4_request',u='https://'+S3H+'/'+S3B+'/'+PFX+k,pay=b||'',payH=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(pay)),payHex=Array.from(new Uint8Array(payH)).map(b=>b.toString(16).padStart(2,'0')).join(''),cType=m==='PUT'?'application/json':'',hdr={'host':S3H,'x-amz-content-sha256':payHex,'x-amz-date':amzD},sHdr=Object.keys(hdr).sort().map(k=>k.toLowerCase()+':'+hdr[k]).join('\n'),sHdrN=Object.keys(hdr).sort().map(k=>k.toLowerCase()).join(';'),canR=[m,'/'+S3B+'/'+PFX+k,'',sHdr,'',sHdrN,payHex].join('\n'),canH=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canR)),canHex=Array.from(new Uint8Array(canH)).map(b=>b.toString(16).padStart(2,'0')).join(''),strS=['AWS4-HMAC-SHA256',amzD,credS,canHex].join('\n');async function hmac(k,d){const key=await crypto.subtle.importKey('raw',typeof k==='string'?new TextEncoder().encode(k):k,{name:'HMAC',hash:'SHA-256'},false,['sign']);const sig=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(d));return new Uint8Array(sig)}const kD=await hmac('AWS4'+K.s,dateS),kR=await hmac(kD,r),kS=await hmac(kR,svc),kSg=await hmac(kS,'aws4_request'),sig=await hmac(kSg,strS),sigHex=Array.from(new Uint8Array(sig)).map(b=>b.toString(16).padStart(2,'0')).join(''),auth='AWS4-HMAC-SHA256 Credential='+K.a+'/'+credS+', SignedHeaders='+sHdrN+', Signature='+sigHex;const o={method:m,headers:{'Authorization':auth,'x-amz-content-sha256':payHex,'x-amz-date':amzD,'host':S3H}};if(m==='PUT'){o.body=b;o.headers['Content-Type']=cType}return fetch(u,o)}
+async function sync(){
+ try{
+  if(!getKeys()){toast('ابتدا کلیدهای S3 را وارد کنید');syncPage();return}
+  const username=localStorage.getItem(AUTH_VIEW)||localStorage.getItem(AUTH_CUR)||'guest';
+  const key='users/'+encodeURIComponent(username)+'/data.json';
+  const local=Object.assign(emptyData(),D||{});
+  const g=await s3('GET',key);if(!g)throw Error('پاسخ فضای ابری دریافت نشد');
+  if(g.ok){
+   const cloud=await g.json();
+   if(!cloud||!Array.isArray(cloud.items))throw Error('ساختار فایل ابری معتبر نیست؛ برای جلوگیری از حذف داده‌ها چیزی ارسال نشد');
+   D=Object.assign(emptyData(),cloud);
+   D.items=mergeRecords((local.items||[]).map(normalizeTransaction).filter(Boolean),(cloud.items||[]).map(normalizeTransaction).filter(Boolean)).map(normalizeTransaction).filter(Boolean);
+   ['rec','tasks','nts','mem','inst','bills','billSenders','smsSenders','shopping','shoppingArc','pending','insurance','smsRules'].forEach(k=>{
+    const l=Array.isArray(local[k])?local[k]:[],c=Array.isArray(cloud[k])?cloud[k]:[],m=new Map();
+    const keyOf=x=>String(x?.id??x?.ref??x?.name??x?.number??JSON.stringify(x));
+    l.forEach(x=>m.set(keyOf(x),x));c.forEach(x=>{const id=keyOf(x);m.set(id,m.has(id)?{...m.get(id),...x}:x)});D[k]=Array.from(m.values());
+   });
+   D.smsState={...(local.smsState||{}),...(cloud.smsState||{})};
+   D.bud=(Number(cloud.bud?.ts||0)>=Number(local.bud?.ts||0)?cloud.bud:local.bud)||{v:0,ts:0};
+  }else if(g.status===404){D=local;}
+  else throw Error('خطای دریافت '+g.status);
+  D.items=(D.items||[]).map(normalizeTransaction).filter(Boolean);const payload=JSON.stringify({...D,_meta:{username,updatedAt:Date.now(),schema:4,mergedFrom:'local+cloud',amountMigration:'1.10.3'}});
+  const put=await s3('PUT',key,payload);if(!put||!put.ok)throw Error('ارسال ناموفق ('+(put?put.status:'network')+')');
+  saveLocalOnly();localStorage.removeItem('personalCloudPending_'+username);syncSmsSendersToAndroid(true);
+  toast('✅ همگام‌سازی و ادغام کامل شد · تراکنش‌ها: '+D.items.length+' · مخارج: '+ex(D.items).length);
+  if(lastNav===arcP)render();else if(lastNav===shoppingP)shoppingP();else if(lastNav===dayP)dayP();
+ }catch(e){toast('همگام‌سازی ناموفق؛ اطلاعات محلی حفظ شد: '+e.message)}
+}
+async function verifyS3(){try{const uname=localStorage.getItem(AUTH_VIEW)||localStorage.getItem(AUTH_CUR)||'guest';const g=await s3('GET','users/'+encodeURIComponent(uname)+'/data.json');if(!g){toast('خطا در دسترسی');return}if(g.ok){const o=await g.json();const lastMod=g.headers.get('last-modified')||'نامعلوم';const rows=Array.isArray(o.items)?o.items.filter(isExpense):[];const total=rows.reduce((a,x)=>a+amountValue(x),0);const samples=rows.slice(0,3).map((x,i)=>'نمونه '+(i+1)+': '+JSON.stringify(x)).join('\n');alert('🔍 محتویات S3:\n\nمخارج: '+(o.items?.length||0)+'\nاقساط: '+(o.inst?.length||0)+'\nقبوض: '+(o.bills?.length||0)+'\nتکراری: '+(o.rec?.length||0)+'\nخرید: '+(o.shopping?.length||0)+'\nتعداد خرج تشخیص‌داده‌شده: '+rows.length+'\nمجموع خرج: '+total+'\n\nنمونه ساختار تراکنش‌ها:\n'+samples+'\n\nآخرین بروزرسانی:\n'+lastMod)}else if(g.status===404){alert('⚠️ هنوز فایلی در S3 آپلود نشده')}else{alert('❌ خطا: '+g.status)}}catch(e){alert('❌ خطا: '+e.message)}}
+function mg(a,b){if(!b||!Array.isArray(b))return a;const m=new Map();a.forEach(x=>m.set(x.id,x));b.forEach(x=>{if(!m.has(x.id)||x.ts>m.get(x.id).ts)m.set(x.id,x)});return Array.from(m.values())}
+function add(){let a=+fa2en($('am').value),c=$('ct').value,n=$('nt').value;let y=+fa2en($('jy').value),m=+fa2en($('jm').value),d=+fa2en($('jd').value);if(c==='_custom'){const cc=$('customCat');if(!cc||!cc.value.trim()){toast('لطفاً نام دسته جدید را وارد کنید');return}c=cc.value.trim();const ntyp2=(()=>{const el=document.querySelector('input[name="nty"]:checked');return el&&el.value==='i'?'i':'e'})();if(ntyp2==='i'){if(!D.customCatsI.includes(c))D.customCatsI.push(c)}else{if(!D.customCats.include(c))D.customCats.push(c)}}if(!a||a<=0||!c){toast('لطفاً مبلغ و دسته‌بندی را وارد کنید');return}if(!y||!m||!d||y<1300||y>1500||m<1||m>12||d<1||d>(m<=6?31:m<=11?30:30)){toast('تاریخ نامعتبر است');return}const g=j2g(y,m,d),ts=new Date(g[0],g[1]-1,g[2]).getTime(),ntyp=(()=>{const el=document.querySelector('input[name="nty"]:checked');return el&&el.value==='i'?'i':'e'})(),it={id:Date.now()+'-'+Math.random().toString(36).slice(2),ts:Date.now(),a,c,n,ty:ntyp,y,m,d,dt:ts};D.items.push(it);setAddType(ntyp);if($('ct'))$('ct').value=c;if($('rc').checked){const r={...it,id:'rec-'+it.id,ref:it.id};D.rec.push(r)}save();$('am').value='';$('nt').value='';const t=today();$('jy').value=en2fa(t.y);$('jm').value=en2fa(t.m);$('jd').value=en2fa(t.d);toast('✅ ثبت شد (کل: '+D.items.length+' مورد)');cur={y:y,m:m};if(typeof TAB!=='undefined'&&TAB!==2)tab(2);else render()}
+function del(id){if(!confirm('حذف شود؟'))return;D.items=D.items.filter(x=>x.id!==id);save();if(lastNav===arcP){arcP()}else{render()}}
+function arc(id){const x=D.items.find(i=>i.id===id);if(x){x.arc=1;save();render()}}
+function unarc(id){const x=D.items.find(i=>i.id===id);if(x){delete x.arc;save();render()}}
+function render(){tab(TAB)}
+function tab(n){TAB=n;['t1','t2','t3','t4'].forEach((id,i)=>{const b=$(id);if(b)b.className=i+1===n?'on':''});['v1','v2','v3','v4'].forEach((id,i)=>{const e=$(id);if(e)e.style.display=i+1===n?'block':'none'});if(n===1)v1();else if(n===2)v2();else if(n===3)v3();else v4()}
+function v1(){const t=today(),L=live(),td=L.filter(x=>{const q=expenseDate(x);return q.y===t.y&&q.m===t.m&&q.d===t.d}),tdE=ex(td).reduce((s,x)=>s+amountValue(x),0),tdI=inc(td).reduce((s,x)=>s+amountValue(x),0);let h='<div class="c"><div class="big">'+nf(tdE)+'</div><small>خرج امروز (تومان)</small></div>';if(tdI>0)h+='<div class="c"><div class="big" style="color:#0d9488">'+nf(tdI)+'</div><small>درآمد امروز (تومان)</small></div>';h+='<div class="c"><b>تراکنش‌های امروز</b>';if(td.length===0)h+='<p style="color:#666">هنوز ثبتی نشده</p>';else td.forEach(x=>{h+='<div class="it"><div><b>'+esc(x.c)+'</b><br><small>'+esc(x.n||'-')+'</small></div><div style="text-align:left"><b style="color:'+(isExpense(x)?'#b91c1c':'#0d9488')+'">'+nf(amountValue(x))+'</b><br><small>'+(()=>{const q=expenseDate(x);return en2fa(q.d+'/'+q.m+'/'+q.y)})()+'</small></div><button class="d" onclick="del(\''+x.id+'\')">🗑</button></div>'});h+='</div>';const v=$('v1');if(v)v.innerHTML=h}
+function v2(){
+ const t=cur||today(),L=all().filter(x=>{const q=expenseDate(x);return q.y===t.y&&q.m===t.m});
+ const eRows=ex(L),iRows=inc(L),moE=eRows.reduce((s,x)=>s+amountValue(x),0),moI=iRows.reduce((s,x)=>s+amountValue(x),0);
+ const b=D.bud.v||0,pc=b>0?Math.min(100,Math.round(moE/b*100)):0;
+ let h='<div class="c m"><button onclick="prevM()">←</button><b>'+MN[t.m-1]+' '+en2fa(t.y)+'</b><button onclick="nextM()">→</button></div>';
+ h+='<div class="c" style="display:flex;gap:8px;padding:6px"><div style="flex:1;min-width:0;text-align:center;border:1px solid #fecaca;background:#fef2f2;border-radius:10px;padding:8px 4px"><div style="font-size:clamp(14px,4vw,18px);font-weight:700;color:#b91c1c;overflow-wrap:anywhere">'+nf(moE)+'</div><small style="font-size:11px">مجموع مخارج ماه (تومان)</small>'+(b>0?'<div class="bar" style="width:'+pc+'%;height:4px;margin:4px 0 0"></div><small style="font-size:9px">'+en2fa(pc)+'٪ بودجه مخارج</small>':'')+'</div><div style="flex:1;min-width:0;text-align:center;border:1px solid #99f6e4;background:#f0fdfa;border-radius:10px;padding:8px 4px"><div style="font-size:clamp(14px,4vw,18px);font-weight:700;color:#0d9488;overflow-wrap:anywhere">'+nf(moI)+'</div><small style="font-size:11px">مجموع درآمد ماه (تومان)</small></div></div>';
+ const bcE={};eRows.forEach(x=>{const k=x.c||'سایر';bcE[k]=(bcE[k]||0)+amountValue(x)});
+ const bsE=Object.entries(bcE).sort((a,b)=>b[1]-a[1]);
+ const cols=['#ef4444','#f59e0b','#10b981','#3b82f6','#8b5cf6','#ec4899','#06b6d4','#84cc16'];
+ h+='<div class="c cat-chart"><div class="cat-chart-head"><b>📊 دسته‌بندی مخارج</b><small>'+en2fa(bsE.length)+' دسته</small></div>';
+ if(moE>0)h+='<div class="cat-total"><span class="l">مجموع مخارج ماه</span><span class="v">'+nf(moE)+'</span></div>';
+ if(!bsE.length)h+='<div class="cat-empty">در این ماه خرجی ثبت نشده است</div>';
+ bsE.forEach(([k,v],i)=>{const p=moE>0?Math.round(v/moE*100):0;const co=cols[i%cols.length];h+='<div class="cat-row"><div class="cat-row-top"><div class="cat-name"><span class="dot" style="background:'+co+'"></span><span>'+esc(k)+'</span></div><div class="cat-val"><b>'+nf(v)+'</b><span class="pct">'+en2fa(p)+'٪</span></div></div><div class="cat-track"><div class="cat-fill" style="width:'+p+'%;background:'+co+'"></div></div></div>'});
+ h+='</div>';
+ const bcI={};iRows.forEach(x=>{const k=x.c||'درآمد';bcI[k]=(bcI[k]||0)+amountValue(x)});
+ const bsI=Object.entries(bcI).sort((a,b)=>b[1]-a[1]);
+ const colsI=['#10b981','#06b6d4','#3b82f6','#8b5cf6','#ec4899','#f59e0b'];
+ h+='<div class="c cat-chart"><div class="cat-chart-head"><b>💰 دسته‌بندی درآمد</b><small>'+en2fa(bsI.length)+' دسته</small></div>';
+ if(moI>0)h+='<div class="cat-total" style="background:linear-gradient(135deg,#f0fdfa,#ecfdf5);border-color:#99f6e4"><span class="l" style="color:#115e59">مجموع درآمد ماه</span><span class="v" style="color:#0d9488">'+nf(moI)+'</span></div>';
+ if(!bsI.length)h+='<div class="cat-empty">در این ماه درآمد تأییدشده‌ای ثبت نشده است</div>';
+ bsI.forEach(([k,v],i)=>{const p=moI>0?Math.round(v/moI*100):0;const co=colsI[i%colsI.length];h+='<div class="cat-row"><div class="cat-row-top"><div class="cat-name"><span class="dot" style="background:'+co+'"></span><span>'+esc(k)+'</span></div><div class="cat-val"><b>'+nf(v)+'</b><span class="pct" style="background:#0d9488">'+en2fa(p)+'٪</span></div></div><div class="cat-track"><div class="cat-fill" style="width:'+p+'%;background:'+co+'"></div></div></div>'});
+ h+='</div>';
+ h+='<div class="c"><b>تراکنش‌های مخارج ماه</b><small style="display:block;color:#64748b;margin-top:4px">مجموع بالا شامل موارد فعال و بایگانی‌شده است</small>';
+ if(!eRows.length)h+='<p style="color:#666">خالی</p>';
+ else eRows.forEach(x=>{const q=expenseDate(x),arch=!!x.arc;h+='<div class="it'+(arch?' nw':'')+'"><div><b>'+esc(x.c||'سایر')+'</b><br><small>'+esc(x.n||'-')+(arch?' · بایگانی‌شده':'')+'</small></div><div style="text-align:left"><b style="color:#b91c1c">'+nf(amountValue(x))+'</b><br><small>'+en2fa(q.d+'/'+q.m+'/'+q.y)+'</small></div>'+(arch?'<button onclick="unarc(\''+x.id+'\')">📤</button>':'<button onclick="arc(\''+x.id+'\')">🗂</button>')+'<button class="d" onclick="del(\''+x.id+'\')">🗑</button></div>'});
+ h+='</div>';
+ h+='<div class="c"><b>تراکنش‌های درآمد ماه</b>';
+ if(!iRows.length)h+='<p style="color:#666">خالی</p>';
+ else iRows.forEach(x=>{const q=expenseDate(x),arch=!!x.arc;h+='<div class="it'+(arch?' nw':'')+'"><div><b>'+esc(x.c||'درآمد')+'</b><br><small>'+esc(x.n||'-')+(arch?' · بایگانی‌شده':'')+'</small></div><div style="text-align:left"><b style="color:#0d9488">'+nf(amountValue(x))+'</b><br><small>'+en2fa(q.d+'/'+q.m+'/'+q.y)+'</small></div>'+(arch?'<button onclick="unarc(\''+x.id+'\')">📤</button>':'<button onclick="arc(\''+x.id+'\')">🗂</button>')+'<button class="d" onclick="del(\''+x.id+'\')">🗑</button></div>'});
+ h+='</div>';
+ const v=$('v2');if(v)v.innerHTML=h;
+}
+function v3(){
+ const L=all(),totE=ex(L).reduce((s,x)=>s+amountValue(x),0),totI=inc(L).reduce((s,x)=>s+amountValue(x),0),liveCount=L.filter(x=>!x.arc).length,arcCount=L.filter(x=>!!x.arc).length;
+ let h='<div class="c"><div class="big">'+nf(L.length)+'</div><small>همه موارد (فعال: '+nf(liveCount)+' | بایگانی: '+nf(arcCount)+')</small></div>';
+ h+='<div class="c"><div style="font-size:18px;font-weight:bold;color:#b91c1c">'+nf(totE)+'</div><small>مجموع خرج (تومان)</small></div>';
+ h+='<div class="c"><div style="font-size:18px;font-weight:bold;color:#0d9488">'+nf(totI)+'</div><small>مجموع درآمد (تومان)</small></div>';
+ h+='<div class="c"><b>همه تراکنش‌ها</b>';
+ if(!L.length)h+='<p style="color:#666">هیچ موردی ثبت نشده</p>';
+ else{const sorted=[...L].sort((a,b)=>Number(b.dt||b.ts||0)-Number(a.dt||a.ts||0));sorted.forEach(x=>{const isArc=!!x.arc,q=expenseDate(x);h+='<div class="it'+(isArc?' nw':'')+'"><div><b>'+esc(x.c||'سایر')+'</b><br><small>'+esc(x.n||'-')+(isArc?' [بایگانی]':'')+'</small></div><div style="text-align:left"><b style="color:'+(isExpense(x)?'#b91c1c':'#0d9488')+'">'+nf(amountValue(x))+'</b><br><small>'+en2fa(q.d+'/'+q.m+'/'+q.y)+'</small></div>'+(isArc?'<button onclick="unarc(\''+x.id+'\')">📤</button>':'<button onclick="arc(\''+x.id+'\')">🗂</button>')+'<button class="d" onclick="del(\''+x.id+'\')">🗑</button></div>'})}
+ h+='</div>';const v=$('v3');if(v)v.innerHTML=h;
+}
+function v4(){const t=cur||today();const hasKeys=!!getKeys();const v=$('v4');if(!v)return;v.innerHTML='<div class="c"><b>تنظیمات</b></div><div class="c"><label><input type="radio" name="typ" value="e" '+(TY==='e'?'checked':'')+' onchange="TY=\'e\'"> خرج</label><label style="margin-right:12px"><input type="radio" name="typ" value="i" '+(TY==='i'?'checked':'')+' onchange="TY=\'i\'"> درآمد</label></div>';v.innerHTML+='<div class="c"><b>بودجه '+MN[(cur||t).m-1]+'</b><input id="bv" type="text" inputmode="numeric" placeholder="مبلغ" value="'+(D.bud.v||0)+'"><button class="p" onclick="D.bud.v=+fa2en($(\'bv\').value);D.bud.ts=Date.now();save();render();toast(\'ذخیره شد\')">ذخیره</button></div>';v.innerHTML+='<div class="c"><b>حساب کاربری</b><p style="color:#64748b;font-size:12px">'+esc(authCurrent()?.username||'')+' · '+esc(authCurrent()?.role||'')+'</p><button class="card-btn" onclick="usersP()">👥 مدیریت کاربران و نقش‌ها</button><button class="card-btn" onclick="changePassP()">🔐 تغییر رمز عبور من</button><button class="card-btn" onclick="changelogP()">📝 تغییرات نسخه</button></div>';v.innerHTML+='<div class="c"><b>دسترسی سریع</b><button class="card-btn" onclick="go(\'noti\')">📬 اعلان‌ها</button><button class="card-btn" onclick="kart()">📋 کارتابل</button><button class="card-btn" onclick="go(\'banking\')">🏦 پیامک بانکی</button><button class="card-btn" onclick="billsP()">📃 قبوض</button><button class="card-btn" onclick="instP()">💳 اقساط</button><button class="card-btn" onclick="go(\'shop\')">🛒 لیست مایحتاج</button></div>';v.innerHTML+='<div class="c" style="color:#666;font-size:12px"><b>نسخه '+VER+'</b><br>✅ تبدیل دقیق تاریخ شمسی و میلادی<br>✅ sync بعد از تکمیل به بایگانی می‌رود<br>✅ نمایش کامل موارد sync شده<br>✅ لیست خرید و سرشماره بانکی</div>'}
+function prevM(){const t=cur||today();if(t.m===1){cur={y:t.y-1,m:12,d:1}}else{cur={y:t.y,m:t.m-1,d:1}}render()}
+function nextM(){const t=cur||today();if(t.m===12){cur={y:t.y+1,m:1,d:1}}else{cur={y:t.y,m:t.m+1,d:1}}render()}
+function openM(){const me=authCurrent(),v=authUsers().find(x=>x.username===(localStorage.getItem(AUTH_VIEW)||me?.username))||me;let h='<button onclick="dayP();closeM()">🏠 صفحه اصلی</button><button onclick="openArchiveFromMenu()">🗂 بایگانی مخارج</button><button onclick="go(\'banking\');closeM()">🏦 پیامک بانکی</button><button onclick="billsP();closeM()">📃 قبوض</button><button onclick="instP();closeM()">💳 اقساط</button><button onclick="insuranceP();closeM()">🛡 بیمه</button><button onclick="go(\'shop\');closeM()">🛒 لیست مایحتاج</button><button onclick="usersP();closeM()">👥 نقش کاربران</button><button onclick="devicesP();closeM()">📱 دستگاه‌ها</button><button onclick="changelogP();closeM()">📝 تغییرات نسخه</button><button onclick="syncPage();closeM()" class="x">🔄 همگام‌سازی</button>';if(isCreator()&&v?.username===me.username)h+='<button onclick="usersP();closeM()">⚙️ مدیریت کاربران و ریست رمز</button>';h+='<button onclick="authLogout()" class="exit">خروج از حساب</button><button onclick="closeM()" class="exit">✖ بستن</button>';$('dr').innerHTML=h;$('ov').style.display='block'}
+function closeM(){$('ov').style.display='none'}
+function openArchiveFromMenu(){closeM();arcP()}
+function noti(){P('اعلان‌ها',()=>{const now=Date.now(),t=today(),inst=D.inst.filter(x=>!x.paid),due=[];inst.forEach(x=>{const d=j2g(x.y,x.m,x.d),ts=new Date(d[0],d[1]-1,d[2]).getTime(),df=Math.floor((ts-now)/86400000);if(df<=3&&df>=0)due.push({...x,df})});let h='';const insDue=insuranceDue();if(insDue.length){h+='<div class="alert-box"><b>🛡 یادآوری سررسید بیمه</b>';insDue.forEach(x=>h+='<div style="margin-top:8px"><b>'+esc(x.name)+' · '+esc(x.type)+'</b><br><small>سررسید '+en2fa(x.d+'/'+x.m+'/'+x.y)+' · '+(x.days<=8?'حدود یک هفته':'حدود یک ماه')+' مانده</small></div>');h+='</div>'}if(due.length>0){h+='<div class="alert-box"><b>⏰ یادآوری اقساط (سه روز مانده)</b>';due.forEach(x=>{h+='<div style="margin-top:8px"><b>'+esc(x.name)+'</b><br>'+nf(x.amount)+' تومان - '+(()=>{const q=expenseDate(x);return en2fa(q.d+'/'+q.m+'/'+q.y)})()+'<br><small>'+(x.df===0?'امروز':en2fa(x.df)+' روز دیگر')+'</small></div>'});h+='</div>'}if(h==='')h='<div class="c"><p style="color:#666">اعلانی نیست</p></div>';$('dc').innerHTML=h})}
+function badge(){const now=Date.now(),inst=D.inst.filter(x=>!x.paid),due=inst.filter(x=>{const d=j2g(x.y,x.m,x.d),ts=new Date(d[0],d[1]-1,d[2]).getTime(),df=Math.floor((ts-now)/86400000);return df<=3&&df>=0}),b=$('bdg');const insCount=insuranceDue().length;if(due.length+insCount>0){b.textContent=en2fa(due.length+insCount);b.style.display='block'}else{b.style.display='none'}const pend=getPending(),kb=$('kartBtn');if(pend.length>0){kb.classList.add('pend-badge')}else{kb.classList.remove('pend-badge')}}
+function processPending(i,decision){
+ const p=D.pending[i];if(!p)return;
+ const kind=decision||(p.type==='inc'?'inc':'exp');
+ if(kind==='ignore'){D.smsIgnored=D.smsIgnored||[];D.smsIgnored.push({...p,ignoredAt:Date.now()});D.pending.splice(i,1);save();try{if(typeof Android!=='undefined'&&Android.done&&p.id)Android.done(String(p.id))}catch(e){}toast('تراکنش نادیده گرفته شد');kart();return}
+ const purpose=prompt(kind==='inc'?'این واریزی بابت چه چیزی بوده؟':'این برداشت بابت چه چیزی بوده؟',p.note||'');
+ if(purpose===null)return;
+ const cat=prompt(kind==='inc'?'دسته‌بندی درآمد (حقوق، انتقال وجه، فروش، سایر):':'دسته‌بندی هزینه (خوراک، خرید، قبوض، حمل‌ونقل، سلامت، سایر):','سایر')||'سایر';
+ const stamp=Number(p.ts)||Date.now(),j=persianParts(new Date(stamp));
+ D.items.push({id:'bank-'+(p.id||Date.now()),ts:stamp,dt:stamp,a:+(p.amt||p.amount||0),c:cat,n:purpose.trim(),ty:kind==='inc'?'i':'e',y:j[0],m:j[1],d:j[2],bankSource:true});
+ D.pending.splice(i,1);save();try{if(typeof Android!=='undefined'&&Android.done&&p.id)Android.done(String(p.id))}catch(e){}
+ toast(kind==='inc'?'واریزی در درآمد ثبت شد':'برداشت در مخارج ثبت شد');kart()
+}
+function kart(){P('کارتابل',()=>{const pend=getPending();let h='<div class="c"><b>تراکنش‌های در انتظار تعیین تکلیف</b>';if(pend.length===0){h+='<p style="color:#666">خالی</p>'}else{pend.forEach((p,i)=>{const inc=p.type==='inc';h+='<div class="it"><div><b>'+nf(p.amt||p.amount||0)+' تومان</b><br><span class="sms-tag '+(inc?'bank':'')+'">'+(inc?'واریزی':'برداشت')+'</span><br><small>'+new Date(Number(p.ts)||Date.now()).toLocaleDateString('fa-IR')+' · '+esc(p.body||p.description||'تراکنش بانکی')+'</small></div><div class="r"><button class="p" onclick="processPending('+i+',\''+(inc?'inc':'exp')+'\')">'+(inc?'ثبت درآمد':'ثبت خرج')+'</button><button onclick="processPending('+i+',\''+(inc?'exp':'inc')+'\')">تغییر نوع</button><button class="d" onclick="processPending('+i+',\'ignore\')">نادیده</button></div></div>'})}h+='</div>';$('dc').innerHTML=h})}
+function getPending(){return D.pending||[]}
+function refreshNativeResolved(){
+ try{
+  if(typeof Android==='undefined'||!Android.takeResolved)return;
+  const rows=JSON.parse(Android.takeResolved()||'[]');if(!rows.length)return;
+  D.pending=D.pending||[];
+  rows.forEach(p=>{
+   if(p.decision==='ignore'){D.smsIgnored=D.smsIgnored||[];D.smsIgnored.push({...p,ignoredAt:p.resolvedAt||Date.now()});return}
+   const ty=p.decision==='income'?'i':'e';
+   if(!D.items.some(x=>x.id==='bank-'+p.id)){
+    const stamp=Number(p.ts)||Date.now(),j=persianParts(new Date(stamp));
+    D.items.push({id:'bank-'+p.id,ts:stamp,dt:stamp,a:+(p.amt||0),c:'سایر',n:(p.note||'ثبت سریع از اعلان بانکی'),ty,y:j[0],m:j[1],d:j[2],bankSource:true});
+   }
+  });
+  save();badge();if(lastNav===kart)kart();
+ }catch(e){}
+}
+function billsP(){P('قبوض',()=>{let h='<div class="c"><button class="p" onclick="addBillP()">➕ قبض جدید</button></div>';h+='<div class="c"><b>قبوض ثبت شده</b>';if(D.bills.length===0){h+='<p style="color:#666">قبضی ثبت نشده</p>'}else{D.bills.forEach((b,i)=>{const isPaid=b.paid;h+='<div class="it"><div><b>'+esc(b.name)+'</b><br><small>'+en2fa(b.d+'/'+b.m+'/'+b.y)+'</small>'+(isPaid?'<br><span style="color:#10b981;font-size:11px">✓ پرداخت شده</span>':'')+'</div><div style="text-align:left"><b>'+nf(b.amt)+'</b><br><small>کد: '+esc(b.code)+'</small></div>'+(isPaid?'':'<button class="p" style="font-size:11px;padding:4px 8px;margin-left:4px" onclick="payBill('+i+')">💳 پرداخت</button>')+'<button class="d" onclick="if(confirm(\'حذف شود؟\')){D.bills.splice('+i+',1);save();billsP()}">🗑</button></div>'})}h+='</div>';$('dc').innerHTML=h})}
+function addBillP(){P('قبض جدید',()=>{const t=today();$('dc').innerHTML='<div class="c"><b>اطلاعات قبض</b><select id="bn"><option>آب</option><option>برق</option><option>گاز</option><option>تلفن ثابت</option><option>تلفن همراه</option><option>سایر</option></select><input id="ba" type="text" inputmode="numeric" placeholder="مبلغ (تومان)"><input id="bc" placeholder="کد پرداخت"><div class="r"><input id="bd" type="text" inputmode="numeric" placeholder="روز" value="'+en2fa(t.d)+'"><input id="bm" type="text" inputmode="numeric" placeholder="ماه" value="'+en2fa(t.m)+'"><input id="by" type="text" inputmode="numeric" placeholder="سال" value="'+en2fa(t.y)+'"></div><div class="r"><button class="p" onclick="saveBill()">ذخیره</button><button onclick="billsP()">انصراف</button></div></div>'})}
+function saveBill(){const n=$('bn').value.trim(),a=+fa2en($('ba').value),c=$('bc').value.trim(),d=+fa2en($('bd').value),m=+fa2en($('bm').value),y=+fa2en($('by').value);if(!n||!a||a<=0||!c||!d||!m||!y){toast('لطفاً همه فیلدها را پر کنید');return}D.bills.push({id:Date.now(),name:n,amt:a,code:c,d,m,y,ts:Date.now(),paid:false});save();toast('✅ قبض ثبت شد');billsP()}
+function payBill(idx){if(!D.bills[idx])return;const b=D.bills[idx];const g=j2g(b.y,b.m,b.d),ts=new Date(g[0],g[1]-1,g[2]).getTime();const it={id:Date.now()+'-bill-'+Math.random().toString(36).slice(2),ts:Date.now(),a:b.amt,c:'قبض '+b.name,n:'کد پرداخت: '+b.code,ty:'e',y:b.y,m:b.m,d:b.d,dt:ts};D.items.push(it);b.paid=true;save();toast('✅ قبض پرداخت شد و به مخارج اضافه شد');billsP()}
+function insuranceP(){P('بیمه',()=>{let h='<div class="c"><button class="p" onclick="addInsuranceP()">➕ افزودن بیمه</button></div><div class="c"><b>بیمه‌های ثبت‌شده</b>';if(!D.insurance?.length)h+='<p>بیمه‌ای ثبت نشده است</p>';(D.insurance||[]).forEach((x,i)=>{const startTxt=x.startY?(' · شروع '+en2fa(x.startD+'/'+x.startM+'/'+x.startY)):'';h+='<div class="it"><div><b>'+esc(x.name)+'</b><br><small>'+esc(x.type)+startTxt+' · پایان '+en2fa(x.d+'/'+x.m+'/'+x.y)+'</small></div><button class="d" onclick="if(confirm(\'حذف بیمه؟\')){D.insurance.splice('+i+',1);save();insuranceP()}">🗑</button></div>'});$('dc').innerHTML=h+'</div>'})}
+function addInsuranceP(){const t=today();P('افزودن بیمه',()=>{$('dc').innerHTML='<div class="c"><input id="insName" placeholder="نام بیمه / شرکت بیمه"><select id="insType"><option>خودرو</option><option>موتور</option><option>خانه</option></select><div class="r"><input id="insStartD" placeholder="روز شروع" value="'+en2fa(t.d)+'"><input id="insStartM" placeholder="ماه" value="'+en2fa(t.m)+'"><input id="insStartY" placeholder="سال" value="'+en2fa(t.y)+'"></div><div class="r"><input id="insD" placeholder="روز پایان" value="'+en2fa(t.d)+'"><input id="insM" placeholder="ماه" value="'+en2fa(t.m)+'"><input id="insY" placeholder="سال" value="'+en2fa(t.y+1)+'"></div><input id="insAmt" placeholder="مبلغ (اختیاری)"><button class="p" onclick="saveInsurance()">ذخیره بیمه</button></div>'})}
+function saveInsurance(){
+ const name=$('insName').value.trim(),type=$('insType').value,startD=+fa2en($('insStartD').value),startM=+fa2en($('insStartM').value),startY=+fa2en($('insStartY').value),d=+fa2en($('insD').value),m=+fa2en($('insM').value),y=+fa2en($('insY').value),amount=+fa2en($('insAmt').value||'0');
+ const valid=(yy,mm,dd)=>yy>=1300&&yy<=1500&&mm>=1&&mm<=12&&dd>=1&&dd<=(mm<=6?31:mm<=11?30:30);
+ if(!name||!valid(startY,startM,startD)||!valid(y,m,d)){toast('نام بیمه و تاریخ شروع و پایان معتبر را وارد کنید');return}
+ if(y*10000+m*100+d<startY*10000+startM*100+startD){toast('تاریخ پایان نمی‌تواند قبل از شروع باشد');return}
+ D.insurance=D.insurance||[];D.insurance.push({id:Date.now(),name,type,startD,startM,startY,d,m,y,amount,ts:Date.now()});save();scheduleAllReminders();toast('بیمه با تاریخ شروع و پایان ذخیره شد');insuranceP()
+}
+function scheduleNativeReminder(id,title,body,when){try{if(typeof Android!=='undefined'&&Android.scheduleReminder)Android.scheduleReminder(String(id),String(title),String(body),Number(when))}catch(e){}}
+function scheduleAllReminders(){if(typeof Android==='undefined'||!Android.scheduleReminder)return;const now=Date.now();(D.inst||[]).filter(x=>!x.paid).forEach(x=>{const g=j2g(x.y,x.m,x.d),due=new Date(g[0],g[1]-1,g[2],9).getTime(),at=due-3*86400000;if(at>now)scheduleNativeReminder('inst-'+x.id,'یادآوری قسط',x.name+' · '+nf(x.amount)+' تومان · سه روز تا سررسید',at)});(D.insurance||[]).forEach(x=>{const g=j2g(x.y,x.m,x.d),due=new Date(g[0],g[1]-1,g[2],9).getTime();[30,7].forEach(days=>{const at=due-days*86400000;if(at>now)scheduleNativeReminder('ins-'+x.id+'-'+days,'یادآوری بیمه',x.name+' · '+x.type+' · '+days+' روز تا سررسید',at)})})}
+function insuranceDue(){const now=Date.now(),arr=[];(D.insurance||[]).forEach(x=>{const g=j2g(x.y,x.m,x.d),ts=new Date(g[0],g[1]-1,g[2]).getTime(),days=Math.ceil((ts-now)/86400000);if((days<=30&&days>=28)||(days<=7&&days>=5))arr.push({...x,days})});return arr}
+function instP(){P('اقساط',()=>{
+ let h='<div class="c"><button class="p" onclick="addInstP()">➕ قسط جدید</button></div>';
+ const act=D.inst.filter(x=>!x.paid),paid=D.inst.filter(x=>x.paid);
+ if(act.length){
+  h+='<div class="c"><b>اقساط فعال</b>';
+  act.forEach(ins=>{
+   const idx=D.inst.indexOf(ins),st=calcInstStatus(ins);
+   const ct=ins.count?(' · قسط '+en2fa((ins.paidCount||0)+1)+' از '+en2fa(ins.count)+' · پرداخت‌شده '+en2fa(ins.paidCount||0)):'';
+   h+='<div class="inst-card"><div class="inst-head"><div class="inst-name">'+esc(ins.name)+' <span class="role-pill" style="background:'+st.color+'">'+st.label+'</span></div><div class="inst-amt">'+nf(ins.amount)+' تومان</div></div>'
+    +'<small>سررسید: '+en2fa(ins.d+'/'+ins.m+'/'+ins.y)+(ins.endY?' · پایان: '+en2fa(ins.endD+'/'+ins.endM+'/'+ins.endY):'')+ct+'</small>'
+    +(ins.count?'<small>مانده: '+en2fa(st.remain)+' قسط · '+nf(st.remainingAmount)+' تومان</small>':'')
+    +'<div class="shop-actions"><button class="inst-pay" onclick="payInstallment('+idx+')">✅ پرداخت شد</button><button onclick="editInstP('+idx+')">✏️ ویرایش</button></div></div>'
+  });
+ } else h+='<div class="c"><p style="color:#666">قسطی فعال نیست</p></div>';
+ if(paid.length){
+  h+='<div class="c"><b>پرداخت شده</b>';
+  paid.forEach(ins=>{
+   h+='<div class="it"><div><b>'+esc(ins.name)+'</b><br><small>'+en2fa(ins.d+'/'+ins.m+'/'+ins.y)+(ins.count?' · '+en2fa(ins.paidCount||1)+' از '+en2fa(ins.count):'')+'</small></div><div style="text-align:left"><b style="color:#666">'+nf(ins.amount)+'</b><br><small>✅ پرداخت شد</small></div></div>'
+  });
+  h+='</div>';
+ }
+ $('dc').innerHTML=h})}
+function editInstP(idx){
+ const z=D.inst[idx];if(!z)return;
+ P('ویرایش قسط',()=>{
+  const st=calcInstStatus(z),S=v=>z.periodMonths==v?' selected':'';
+  $('dc').innerHTML='<div class="c"><b>اطلاعات قسط</b>'
+   +'<input id="in" value="'+esc(z.name)+'" placeholder="نام قسط">'
+   +'<input id="ia" type="text" inputmode="numeric" value="'+en2fa(z.amount)+'" placeholder="مبلغ هر قسط (تومان)">'
+   +'<input id="icount" type="text" inputmode="numeric" value="'+(z.count?en2fa(z.count):'')+'" placeholder="تعداد کل اقساط">'
+   +'<input id="ipaid" type="text" inputmode="numeric" value="'+en2fa(z.paidCount||0)+'" placeholder="تعداد پرداخت‌شده">'
+   +'<select id="iper"><option value="1"'+S(1)+'>ماهانه</option><option value="3"'+S(3)+'>هر سه ماه</option><option value="6"'+S(6)+'>هر شش ماه</option><option value="12"'+S(12)+'>سالانه</option></select>'
+   +'<div class="r"><input id="id" type="text" inputmode="numeric" value="'+en2fa(z.d)+'" placeholder="روز"><input id="im" type="text" inputmode="numeric" value="'+en2fa(z.m)+'" placeholder="ماه"><input id="iy" type="text" inputmode="numeric" value="'+en2fa(z.y)+'" placeholder="سال"></div>'
+   +'<div class="r"><input id="iendD" type="text" inputmode="numeric" value="'+(z.endD?en2fa(z.endD):'')+'" placeholder="روز پایان"><input id="iendM" type="text" inputmode="numeric" value="'+(z.endM?en2fa(z.endM):'')+'" placeholder="ماه پایان"><input id="iendY" type="text" inputmode="numeric" value="'+(z.endY?en2fa(z.endY):'')+'" placeholder="سال پایان"></div>'
+   +'<small style="display:block;margin:8px 0;color:#64748b">وضعیت: '+st.label+' · مانده '+en2fa(st.remain)+' قسط · '+nf(st.remainingAmount)+' تومان</small>'
+   +'<div class="r"><button class="p" onclick="saveInstEdit('+idx+')">ذخیره تغییرات</button><button onclick="instP()">انصراف</button></div></div>';
+ })}
+function saveInstEdit(idx){
+ const z=D.inst[idx];if(!z)return;
+ const n=$('in').value.trim(),a=+fa2en($('ia').value),count=+fa2en($('icount')?.value||'0'),pd=+fa2en($('ipaid')?.value||'0');
+ const d=+fa2en($('id').value),m=+fa2en($('im').value),y=+fa2en($('iy').value);
+ if(!n||!a||a<=0||!d||d<1||d>31||!m||m<1||m>12||!y||count<0||pd<0||(count&&pd>count)){toast('نام، مبلغ، تاریخ و تعداد معتبر را وارد کنید');return}
+ const period=+($('iper')?.value||1);
+ const eD=+fa2en($('iendD')?.value||'0'),eM=+fa2en($('iendM')?.value||'0'),eY=+fa2en($('iendY')?.value||'0');
+ if((eD||eM||eY)&&!(eY>=1300&&eY<=1500&&eM>=1&&eM<=12&&eD>=1&&eD<=31)){toast('تاریخ پایان معتبر نیست');return}
+ z.name=n;z.amount=a;z.count=count;z.paidCount=pd;z.d=d;z.m=m;z.y=y;z.periodMonths=period;
+ z.endD=eD;z.endM=eM;z.endY=eY;
+ z.paid=count>0&&pd>=count;z.ts=Date.now();
+ save();scheduleAllReminders();toast('✅ قسط ویرایش شد');instP()}
+function payInstallment(i){const z=D.inst[i];if(!z||z.paid)return;z.paid=true;z.ts=Date.now();z.paidAt=Date.now();const t=today();z.paidY=t.y;z.paidM=t.m;z.paidD=t.d;const paidCount=(Number(z.paidCount)||0)+1;z.paidCount=paidCount;const count=Number(z.count)||0;let canCreateNext=!count||paidCount<count;if(canCreateNext&&(Number(z.periodMonths)||0)>0){const g=j2g(z.y,z.m,z.d),next=new Date(g[0],g[1]-1,g[2],12);next.setMonth(next.getMonth()+z.periodMonths);const jn=g2j(next.getFullYear(),next.getMonth()+1,next.getDate());const withinEnd=!z.endY||jn[0]<z.endY||(jn[0]===z.endY&&(jn[1]<z.endM||(jn[1]===z.endM&&jn[2]<=z.endD)));if(withinEnd)D.inst.push({...z,id:Date.now()+Math.random(),y:jn[0],m:jn[1],d:jn[2],paid:false,paidAt:0,paidY:0,paidM:0,paidD:0,ts:Date.now()})}save();scheduleAllReminders();instP()}
+
+function addInstP(){P('قسط جدید',()=>{const t=today();$('dc').innerHTML='<div class="c"><b>اطلاعات قسط</b><input id="in" placeholder="نام قسط"><input id="ia" type="text" inputmode="numeric" placeholder="مبلغ (تومان)"><input id="icount" type="text" inputmode="numeric" placeholder="تعداد اقساط (اختیاری)"><select id="iper"><option value="1">ماهانه</option><option value="3">هر سه ماه</option><option value="6">هر شش ماه</option><option value="12">سالانه</option></select><div class="r"><input id="id" type="text" inputmode="numeric" placeholder="روز" value="'+en2fa(t.d)+'"><input id="im" type="text" inputmode="numeric" placeholder="ماه" value="'+en2fa(t.m)+'"><input id="iy" type="text" inputmode="numeric" placeholder="سال سررسید" value="'+en2fa(t.y)+'"></div><div class="r"><input id="iendD" placeholder="روز پایان (اختیاری)"><input id="iendM" placeholder="ماه پایان"><input id="iendY" placeholder="سال پایان"></div><div class="r"><button class="p" onclick="saveInst()">ذخیره</button><button onclick="instP()">انصراف</button></div></div>'})}
+function saveInst(){const n=$('in').value.trim(),a=+fa2en($('ia').value),d=+fa2en($('id').value),m=+fa2en($('im').value),y=+fa2en($('iy').value),count=+fa2en($('icount')?.value||'0');if(!n||!a||a<=0||!d||d<1||d>31||!m||m<1||m>12||!y||count<0||!Number.isInteger(count)){toast('نام، مبلغ، تاریخ و تعداد معتبر را وارد کنید');return}const endD=+fa2en($('iendD')?.value||'0'),endM=+fa2en($('iendM')?.value||'0'),endY=+fa2en($('iendY')?.value||'0');if((endD||endM||endY)&&!(endY>=1300&&endY<=1500&&endM>=1&&endM<=12&&endD>=1&&endD<=(endM<=6?31:endM<=11?30:30))){toast('تاریخ پایان قسط کامل و معتبر نیست');return}D.inst.push({id:Date.now(),name:n,amount:a,count,paidCount:0,d,m,y,endD,endM,endY,periodMonths:+($('iper')?.value||1),paid:false,ts:Date.now()});save();scheduleAllReminders();toast('✅ قسط ثبت شد');badge();instP()}
+
+let bankForm=false,smsForm=false;function bankingP(){lastNav=bankingP;P('پیامک بانکی',()=>{if(smsForm){$('dc').innerHTML='<div class="c"><b>سرشماره جدید</b><input id="newSms" placeholder="سرشماره یا نام فرستنده (مثلاً 500011 یا resalat bank)" maxlength="60"><div class="r"><button class="p" onclick="saveSms()">ذخیره</button><button onclick="smsForm=false;bankingP()">انصراف</button></div></div>';return}if(bankForm){$('dc').innerHTML='<div class="c"><b>حساب بانکی جدید</b><input id="newAcc" placeholder="شماره حساب کامل" maxlength="16"><div class="r"><button class="p" onclick="saveBankAcc()">ذخیره</button><button onclick="bankForm=false;bankingP()">انصراف</button></div></div>';return}let h='<div class="c"><b>مدیریت هوشمند پیامک‌ها</b><p class="sms-note">دسته‌بندی پیامک‌ها، یادگیری از نمونه‌های انتخابی و مدیریت پیام‌های مشابه</p><button class="p" onclick="smsManagerP()">📨 باز کردن مدیریت پیامک‌ها</button></div><div class="c"><b>سرشماره‌های پیامک</b><button class="p" onclick="addSms()">➕ سرشماره جدید</button></div>';if(D.smsSenders.length===0){h+='<div class="c"><p style="color:#666">هنوز سرشماره‌ای اضافه نشده</p></div>'}else{h+='<div class="c">';D.smsSenders.forEach((s,i)=>{const senderText=typeof s==='string'?s:(s?.sender||s?.number||s?.name||'نامشخص');h+='<div class="it"><div><b>'+en2fa(senderText)+'</b></div><button class="d" onclick="delSms('+i+')">🗑</button></div>'});h+='</div>'}h+='<div class="c"><b>حساب‌های بانکی</b><button class="p" onclick="addBankAcc()">➕ حساب جدید</button></div>';if(D.billSenders.length===0){h+='<div class="c"><p style="color:#666">هنوز حسابی اضافه نشده</p></div>'}else{h+='<div class="c">';D.billSenders.forEach((s,i)=>{const prefix=s.substring(0,4),masked=prefix+'****';h+='<div class="it"><div><b>'+en2fa(masked)+'</b></div><button class="d" onclick="delBankAcc('+i+')">🗑</button></div>'});h+='</div>'}$('dc').innerHTML=h})}
+function addSms(){smsForm=true;bankingP()}
+function saveSms(){const sms=$('newSms').value.trim();if(!sms||sms.length<2){toast('سرشماره یا نام فرستنده را وارد کنید');return}if(D.smsSenders.includes(sms)){toast('این سرشماره قبلاً اضافه شده');return}D.smsSenders.push(sms);save();syncSmsSendersToAndroid(true);toast('✅ سرشماره ذخیره و برای تشخیص خودکار فعال شد');smsForm=false;bankingP()}
+function delSms(i){if(!confirm('سرشماره حذف شود؟'))return;D.smsSenders.splice(i,1);save();syncSmsSendersToAndroid(true);toast('حذف شد');bankingP()}
+function addBankAcc(){bankForm=true;bankingP()}
+function saveBankAcc(){const acc=$('newAcc').value.trim();if(!acc||acc.length<4){toast('شماره حساب باید حداقل 4 رقم باشد');return}if(D.billSenders.includes(acc)){toast('این حساب قبلاً اضافه شده');return}D.billSenders.push(acc);save();toast('✅ حساب اضافه شد');bankForm=false;bankingP()}
+function delBankAcc(i){if(!confirm('حساب حذف شود؟'))return;D.billSenders.splice(i,1);save();toast('حذف شد');bankingP()}
+function showShopModal(){D.shopCats=D.shopCats||['🍎 خوراکی','🍳 آشپزخانه','🧴 بهداشتی','🏠 خانه','👕 لباس','💊 دارو'];const m=document.createElement('div');m.className='modal-overlay';let opts='<option value="">دسته‌بندی (اختیاری)</option>';D.shopCats.forEach(c=>opts+=`<option value="${esc(c)}">${esc(c)}</option>`);opts+='<option value="__new__">➕ افزودن دسته جدید...</option>';m.innerHTML=`<div class="modal"><h3>افزودن به مایحتاج</h3><input id="shopItem" placeholder="نام کالا یا نیاز (مثلاً پنیر)"><input id="shopQty" placeholder="تعداد یا مقدار (مثلاً 2 کیلو)"><select id="shopCat" onchange="if(this.value==='__new__')addNewShopCat()">${opts}</select><button onclick="manageShopCats()" style="width:100%;margin-top:8px">🗂️ مدیریت دسته‌بندی‌ها</button><div class="r"><button class="p" onclick="addShopItem()">افزودن به لیست</button><button onclick="this.closest('.modal-overlay').remove()">لغو</button></div></div>`;document.body.appendChild(m);setTimeout(()=>$('shopItem').focus(),100)}
+function addShopItem(){const item=$('shopItem').value.trim(),qty=$('shopQty')?.value.trim()||'',cat=$('shopCat')?.value||'';if(cat==='__new__'){toast('لطفاً ابتدا دسته جدید را ایجاد کنید');return}if(!item){toast('لطفاً نام مورد را وارد کنید');return}D.shopping.push({id:Date.now()+'-'+Math.random().toString(36).slice(2),name:item,qty,cat,ts:Date.now()});save();toast('✅ به لیست مایحتاج اضافه شد');document.querySelector('.modal-overlay').remove();if(lastNav===shoppingP)shoppingP()}
+function addNewShopCat(){const name=prompt('نام دسته جدید (با آیکون اختیاری)\nمثال: 🎮 سرگرمی');if(!name||!name.trim())return;D.shopCats=D.shopCats||[];if(D.shopCats.includes(name.trim())){toast('این دسته قبلاً وجود دارد');return}D.shopCats.push(name.trim());save();toast('✅ دسته جدید اضافه شد');document.querySelector('.modal-overlay')?.remove();showShopModal()}
+function manageShopCats(){D.shopCats=D.shopCats||[];const m=document.createElement('div');m.className='modal-overlay';let h='<div class="modal"><h3>🗂️ مدیریت دسته‌بندی‌ها</h3><div style="max-height:300px;overflow-y:auto">';if(!D.shopCats.length)h+='<p style="color:#64748b;text-align:center">دسته‌ای وجود ندارد</p>';D.shopCats.forEach((c,i)=>h+=`<div style="display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #e5e7eb;border-radius:8px;margin:6px 0"><span style="flex:1">${esc(c)}</span><button class="d" onclick="delShopCat(${i})">🗑 حذف</button></div>`);h+='</div><button onclick="addNewShopCat()">➕ افزودن دسته جدید</button><button onclick="this.closest(\'.modal-overlay\').remove()">بستن</button></div>';m.innerHTML=h;document.body.appendChild(m)}
+function showCatPicker(kind,callback){
+  const isInc=kind==='inc';
+  D.customCats=D.customCats||[];
+  D.customCatsI=D.customCatsI||[];
+  const custom=isInc?D.customCatsI:D.customCats;
+  const base=isInc?[]:CATS;
+  const all=[...base,...custom];
+  return new Promise(resolve=>{
+    const m=document.createElement('div');
+    m.className='modal-overlay';
+    let opts='<option value="">انتخاب دسته‌بندی</option>';
+    all.forEach(c=>{
+      const icon=CATS_ICONS[c]||'💰';
+      const isDel=custom.includes(c);
+      opts+=`<option value="${esc(c)}" data-custom="${isDel}">${icon} ${esc(c)}</option>`
+    });
+    opts+='<option value="__new__">➕ افزودن دسته جدید...</option>';
+    m.innerHTML=`<div class="modal"><h3>🏷️ انتخاب دسته‌بندی</h3><select id="catPick" style="width:100%;padding:12px;font-size:14px">${opts}</select><div id="catMng" style="margin-top:12px;max-height:200px;overflow-y:auto"></div><div class="r" style="margin-top:12px"><button class="p" onclick="document.getElementById('catPickConfirm').click()">تایید</button><button onclick="this.closest('.modal-overlay').remove();window._catResolve(null)">لغو</button></div></div>`;
+    document.body.appendChild(m);
+    window._catResolve=resolve;
+    const sel=$('catPick');
+    const mng=$('catMng');
+    function updateMng(){
+      if(!sel.value||sel.value==='__new__'){mng.innerHTML='';return}
+      const isDel=custom.includes(sel.value);
+      if(isDel){
+        mng.innerHTML=`<div style="padding:10px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;text-align:center"><button class="d" onclick="deleteCat('${esc(sel.value)}','${isInc}')">🗑 حذف این دسته</button></div>`
+      }else mng.innerHTML=''
+    }
+    sel.onchange=function(){
+      if(this.value==='__new__'){
+        const name=prompt('نام دسته جدید:');
+        if(name&&name.trim()){
+          custom.push(name.trim());
+          save();
+          m.remove();
+          showCatPicker(kind).then(resolve)
+        }else this.value=''
+      }else updateMng()
+    };
+    const btn=document.createElement('button');
+    btn.id='catPickConfirm';
+    btn.style.display='none';
+    btn.onclick=()=>{m.remove();resolve(sel.value||'سایر')};
+    m.appendChild(btn);
+    updateMng()
+  })
+}
+function deleteCat(cat,isInc){
+  if(!confirm('دسته "'+cat+'" حذف شود؟'))return;
+  if(isInc)D.customCatsI=D.customCatsI.filter(x=>x!==cat);
+  else D.customCats=D.customCats.filter(x=>x!==cat);
+  save();
+  toast('حذف شد');
+  document.querySelector('.modal-overlay')?.remove();
+  showCatPicker(isInc?'inc':'exp').then(window._catResolve)
+}
+function shoppingP(){lastNav=shoppingP;D.shopping=D.shopping||[];D.shoppingArc=D.shoppingArc||[];window._shopFilter=window._shopFilter||'all';const flt=window._shopFilter;P('لیست مایحتاج',()=>{const cats=[...new Set(D.shopping.map(x=>x.cat).filter(Boolean))];const filtered=flt==='all'?D.shopping:D.shopping.filter(x=>(x.cat||'سایر')===flt);let h='<div class="c"><div class="shop-stats"><div class="shop-stat"><div class="shop-stat-val">'+en2fa(D.shopping.length)+'</div><div class="shop-stat-label">مورد در لیست</div></div><div class="shop-stat"><div class="shop-stat-val">'+en2fa(cats.length)+'</div><div class="shop-stat-label">دسته</div></div><div class="shop-stat"><div class="shop-stat-val">'+en2fa(D.shoppingArc.length)+'</div><div class="shop-stat-label">خریداری شده</div></div></div></div>';h+='<div class="c"><div class="m"><b>🛒 موارد در انتظار خرید</b><span class="role-pill">'+en2fa(filtered.length)+' مورد</span></div>';if(cats.length>0){h+='<div class="shop-filter"><button class="'+(flt==='all'?'active':'')+'" onclick="window._shopFilter=\'all\';shoppingP()">✅ همه</button>';cats.forEach(c=>h+='<button class="'+(flt===c?'active':'')+'" onclick="window._shopFilter=\''+esc(c)+'\';shoppingP()">'+esc(c)+'</button>');h+='</div>'}h+='<p style="font-size:12px;color:#64748b">از صفحه اصلی مورد جدید اضافه کن؛ پس از خرید تیک بزن تا به بایگانی منتقل شود.</p>';if(!filtered.length)h+='<div style="text-align:center;padding:22px;color:#64748b">موردی در این دسته نیست</div>';filtered.forEach((item,idx)=>{const i=D.shopping.indexOf(item);h+='<div class="shop-row" id="shop-'+i+'"><input type="checkbox" aria-label="خریداری شد" onchange="checkShop('+i+')"><div class="shop-title">'+esc(item.name||'بدون نام')+(item.qty?'<span class="shop-qty">'+esc(item.qty)+'</span>':'')+'<small>'+(item.cat?('🏷️ '+esc(item.cat)+' · '):'')+(item.ts?('افزوده‌شده: '+new Date(Number(item.ts)).toLocaleDateString('fa-IR')):'')+'</small></div><div class="shop-actions"><button onclick="editShop('+i+')">✏️</button><button class="d" onclick="delShop('+i+')">🗑</button></div></div>'});h+='</div><div class="c"><div class="m"><b>📦 بایگانی خرید</b><span class="role-pill">'+en2fa(D.shoppingArc.length)+' مورد</span></div>';if(!D.shoppingArc.length)h+='<p style="color:#64748b">هنوز خریدی ثبت نشده است</p>';else h+='<button onclick="restoreAllShop()">↩️ بازگردانی همه موارد</button>';[...D.shoppingArc].reverse().forEach((item,r)=>{const i=D.shoppingArc.length-1-r;h+='<div class="shop-row checked"><div class="shop-title">'+esc(item.name||'بدون نام')+(item.qty?'<span class="shop-qty">'+esc(item.qty)+'</span>':'')+'<small>✅ خریداری‌شده · '+new Date(Number(item.boughtAt||item.ts)||Date.now()).toLocaleDateString('fa-IR')+'</small></div><button onclick="restoreShopAt('+i+')">↩️ بازگردانی</button></div>'});$('dc').innerHTML=h+'</div>'})}
+function editShop(i){const x=D.shopping[i];if(!x)return;const name=prompt('ویرایش نام مورد:',x.name||'');if(name===null)return;if(!name.trim()){toast('نام نمی‌تواند خالی باشد');return}x.name=name.trim();const qty=prompt('تعداد یا مقدار:',x.qty||'');if(qty!==null)x.qty=qty.trim();const cat=prompt('دسته‌بندی (مثلاً خوراکی، بهداشتی):',x.cat||'');if(cat!==null)x.cat=cat.trim();save();shoppingP()}
+function checkShop(i){const item=D.shopping[i];if(!item)return;const row=document.getElementById('shop-'+i);if(row){row.classList.add('checked');setTimeout(()=>{item.arc=true;item.boughtAt=Date.now();item.ts=item.ts||Date.now();D.shoppingArc.push(item);D.shopping.splice(i,1);save();toast('✅ به بایگانی خرید منتقل شد');shoppingP()},300)}}
+function restoreShopAt(i){if(!Number.isInteger(i)||i<0||i>=D.shoppingArc.length)return;const x=D.shoppingArc.splice(i,1)[0];delete x.arc;delete x.boughtAt;D.shopping.push(x);save();toast('مورد به لیست مایحتاج بازگردانده شد');shoppingP()}
+function restoreShop(id){const i=D.shoppingArc.findIndex(x=>String(x.id)===String(id));if(i>=0)restoreShopAt(i)}
+function restoreAllShop(){if(!D.shoppingArc.length)return;D.shoppingArc.forEach(x=>{delete x.arc;delete x.boughtAt;D.shopping.push(x)});D.shoppingArc=[];save();toast('همه موارد بازگردانده شدند');shoppingP()}
+function delShop(i){if(!confirm('این مورد از لیست حذف شود؟'))return;D.shopping.splice(i,1);save();shoppingP()}
+
+if(typeof Android!=='undefined'&&Android.getTransactions){try{const txs=Android.getTransactions();if(txs&&txs!=='[]'){const list=JSON.parse(txs);list.forEach(tx=>{if(!D.pending.some(p=>p.id===tx.id)){D.pending.push(tx)}});save();badge()}}catch(e){}}
+
+// ---------------- مدیریت هوشمند پیامک ----------------
+const SMS_RULES_KEY='personalSmsRulesV1';
+const SMS_STATE_KEY='personalSmsStateV1';
+function smsRules(){try{return Array.isArray(D.smsRules)&&D.smsRules.length?D.smsRules:JSON.parse(localStorage.getItem(SMS_RULES_KEY)||'[]')}catch(e){return []}}
+function smsState(){try{return D.smsState&&Object.keys(D.smsState).length?D.smsState:JSON.parse(localStorage.getItem(SMS_STATE_KEY)||'{}')}catch(e){return {}}}
+function saveSmsRules(v){D.smsRules=v;localStorage.setItem(SMS_RULES_KEY,JSON.stringify(v));save()}
+function saveSmsState(v){D.smsState=v;localStorage.setItem(SMS_STATE_KEY,JSON.stringify(v));save()}
+function smsNorm(s){return (s||'').toLowerCase().replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\p{L}\p{N}]+/gu,' ').trim()}
+function smsSimilarity(a,b){
+  const A=new Set(smsNorm(a).split(/\s+/).filter(x=>x.length>1));
+  const B=new Set(smsNorm(b).split(/\s+/).filter(x=>x.length>1));
+  if(!A.size||!B.size)return 0;
+  let n=0;A.forEach(x=>{if(B.has(x))n++});
+  return n/(A.size+B.size-n);
+}
+function smsClassify(m){
+  const rules=smsRules(), text=smsNorm(m.body);
+  let best=null,score=0;
+  rules.forEach(r=>{
+    const sim=smsSimilarity(text,r.sample||'');
+    const senderMatch=r.sender && smsNorm(m.address)===smsNorm(r.sender);
+    const s=senderMatch?Math.max(sim,0.72):sim;
+    if(s>score){score=s;best=r}
+  });
+  if(best&&score>=0.48)return {category:best.category,action:best.action,confidence:score,rule:best};
+  if((D.smsSenders||[]).some(s=>m.address&&m.address.includes(s)))return {category:'بانکی',action:'inbox',confidence:1};
+  return {category:'عادی',action:'inbox',confidence:0};
+}
+function syncSmsSendersToAndroid(scanNow){try{if(typeof Android==='undefined')return;if(Android.setSenders)Android.setSenders((D.smsSenders||[]).filter(Boolean).join(','));if(scanNow&&Android.scan){Android.scan();refreshNativePending()}}catch(e){}}
+function refreshNativePending(){try{if(typeof Android==='undefined'||!Android.getTransactions)return;const rows=JSON.parse(Android.getTransactions()||'[]');let changed=false;D.pending=D.pending||[];rows.forEach(tx=>{if(tx&&tx.id&&!D.pending.some(p=>String(p.id)===String(tx.id))){D.pending.push(tx);changed=true}});if(changed)save();badge();if(lastNav===kart)kart();if(lastNav===smsManagerP){try{closeM()}catch(e){}smsManagerP()}refreshNativeResolved()}catch(e){}}
+function smsManagerP(){
+  lastNav=smsManagerP;
+  P('مدیریت پیامک‌ها',()=>{
+    let messages=[];
+    try{
+      if(typeof Android!=='undefined'&&Android.getInbox) messages=JSON.parse(Android.getInbox()||'[]');
+      else if(typeof Android!=='undefined'&&Android.scanInbox){Android.scanInbox();messages=JSON.parse(Android.getInbox()||'[]')}
+      else messages=[
+        {id:'demo-1',address:'50001234',body:'مشترک گرامی، فرصت ویژه خرید اینترنت با تخفیف محدود. همین حالا اقدام کنید.',date:Date.now()-3600000},
+        {id:'demo-2',address:'BankDemo',body:'- ۲,۵۰۰,۰۰۰\nمانده: ۱۲,۵۰۰,۰۰۰',date:Date.now()-7200000},
+        {id:'demo-3',address:'ServiceDemo',body:'پرداخت قبض شما با موفقیت ثبت شد. از همراهی شما سپاسگزاریم.',date:Date.now()-10800000}
+      ];
+    }catch(e){messages=[]}
+    const state=smsState();
+    messages=messages.map(m=>({...m,classification:smsClassify(m),state:state[m.id]||'inbox'}));
+    window._smsMessages=messages;
+    smsRender();
+  });
+}
+function smsRender(){
+  const dc=$('dc');if(!dc)return;
+  const messages=window._smsMessages||[];
+  const state=smsState();
+  const tab=window._smsTab||'inbox';
+  const visible=messages.filter(m=>{
+    const st=state[m.id]||'inbox';
+    if(tab==='all')return true;
+    if(tab==='spam')return st==='spam'||m.classification.category==='تبلیغاتی';
+    if(tab==='archive')return st==='archive';
+    return st==='inbox'&&m.classification.action!=='delete';
+  });
+  let h='<div class="c"><b>صندوق پیامک گوشی</b><p class="sms-note">این بخش پیامک‌های موجود در صندوق ورودی گوشی را می‌خواند. بایگانی و اسپم درون همین برنامه اعمال می‌شوند و متن پیام‌ها روی گوشی باقی می‌ماند.</p><button class="p" onclick="smsManagerP()">↻ تازه‌سازی پیامک‌ها</button></div>';
+  h+=notifCard();
+  h+='<div class="c sms-tools"><button onclick="smsSetTab(\'inbox\')">📥 ورودی</button><button onclick="smsSetTab(\'spam\')">🚫 تبلیغات</button><button onclick="smsSetTab(\'archive\')">🗂 بایگانی</button><button onclick="smsSetTab(\'all\')">همه پیام‌ها</button></div>';
+  h+='<div class="c"><b>قوانین یادگرفته‌شده: '+smsRules().length+'</b><p class="sms-note">برای آموزش برنامه، روی «یادگیری» در یک پیام بزنید. برنامه از متن و فرستنده نمونه برای پیدا کردن پیام‌های مشابه استفاده می‌کند.</p><button onclick="smsRulesP()">⚙️ مدیریت قوانین</button></div>';
+  if(!messages.length)h+='<div class="c"><p>پیامی برای نمایش پیدا نشد. در نسخه اندروید، مجوز خواندن پیامک لازم است.</p></div>';
+  visible.forEach(m=>{
+    const c=m.classification||smsClassify(m), st=state[m.id]||'inbox';
+    const dt=m.date?new Date(Number(m.date)).toLocaleString('fa-IR'):'';
+    h+='<div class="sms-msg"><div><b>'+esc(m.address||'فرستنده نامشخص')+'</b> <span class="sms-tag '+(c.category==='تبلیغاتی'?'spam':(c.category==='بانکی'?'bank':''))+'">'+esc(c.category)+'</span></div><small>'+esc(dt)+'</small><div class="sms-body">'+esc(m.body||'')+'</div>';
+    if(st==='archive')h+='<span class="sms-tag">بایگانی‌شده</span>';
+    if(st==='spam'||c.category==='تبلیغاتی')h+='<span class="sms-tag spam">تبلیغاتی / اسپم</span>';
+    h+='<div class="r"><button onclick="smsLearn(\''+encodeURIComponent(m.id)+'\')">🧠 یادگیری از این پیام</button><button onclick="smsMove(\''+encodeURIComponent(m.id)+'\',\'archive\')">🗂 بایگانی</button><button onclick="smsMove(\''+encodeURIComponent(m.id)+'\',\'spam\')">🚫 تبلیغاتی</button></div>';
+    h+='<div class="r"><button class="d" onclick="smsDelete(\''+encodeURIComponent(m.id)+'\')">🗑 حذف از گوشی</button></div></div>';
+  });
+  dc.innerHTML=h;
+}
+function smsSetTab(t){window._smsTab=t;smsRender()}
+function notifCard(){
+  const has=typeof Android!=='undefined';
+  let ok=false,chStatus='';
+  try{ok=has&&Android.canNotify?!!Android.canNotify():false}catch(e){ok=false}
+  try{chStatus=has&&Android.channelStatus?Android.channelStatus():''}catch(e){chStatus=''}
+  let statusText='<span class="role-pill" style="background:#0f766e">فعال</span>',note='';
+  if(!ok){statusText='<span class="role-pill" style="background:#dc2626">خاموش</span>';note='⚠️ مجوز اعلان خاموش است. روی تنظیمات بزنید و مجوز را روشن کنید.';}
+  else if(chStatus==='SILENT'){statusText='<span class="role-pill" style="background:#ea580c">سایلنت</span>';note='⚠️ کانال اعلان سایلنت شده. روی تنظیمات بزنید و سطح اهمیت را به "بالا" تغییر دهید.';}
+  const st=has?statusText:'';
+  let h='<div class="c"><b>اعلان تراکنش‌ها '+st+'</b>';
+  if(note)h+='<p class="sms-note" style="color:#dc2626;font-weight:bold">'+note+'</p>';
+  h+='<p class="sms-note">اعلان هنگام دریافت پیامک بانکی و یادآوری اقساط. اگر اعلانی نمی‌بینید، مجوز اعلان را روشن کنید و کانال اعلان برنامه را از حالت سایلنت خارج کنید.</p>';
+  if(has)h+='<div class="r"><button class="p" onclick="notifTest()">🔔 آزمایش اعلان</button><button onclick="notifSettings()">⚙️ تنظیمات اعلان</button><button onclick="simulateSmsTest()">🧪 پیامک آزمایشی</button></div>';
+  else h+='<p class="sms-note">در نسخه مرورگر اعلان بومی گوشی در دسترس نیست.</p>';
+  return h+'</div>'}
+function notifTest(){
+  try{
+    if(typeof Android==='undefined'||!Android.testNotification){toast('فقط در نسخه اندروید');return}
+    const r=Android.testNotification();
+    toast(r==='OK'?'✅ اعلان آزمایشی ارسال شد':'⚠️ '+r);
+  }catch(e){toast('خطا در ارسال اعلان')}
+}
+function notifSettings(){try{Android.openNotificationSettings()}catch(e){toast('در دسترس نیست')}}
+function simulateSmsTest(){
+  try{
+    if(typeof Android==='undefined'||!Android.simulateSms){toast('فقط در نسخه اندروید');return}
+    Android.simulateSms('98300088','برداشت 500000 ریال\nمانده: 2000000 ریال\n10/09 14:30');
+    toast('✅ پیامک آزمایشی ارسال شد. اگر اعلان نمایش داده شد، سیستم سالم است.');
+  }catch(e){toast('خطا: '+e.message)}
+}
+
+function smsFind(id){id=decodeURIComponent(id);return (window._smsMessages||[]).find(m=>String(m.id)===id)}
+function smsMove(id,to){
+  id=decodeURIComponent(id);const s=smsState();s[id]=to;saveSmsState(s);
+  const m=smsFind(encodeURIComponent(id));if(m){m.state=to;if(to==='spam')m.classification={category:'تبلیغاتی',action:'spam',confidence:1};}
+  smsRender();toast(to==='archive'?'به بایگانی منتقل شد':'به پوشه تبلیغات منتقل شد');
+}
+function smsLearn(id){
+  const m=smsFind(id);if(!m)return;
+  const category=prompt('دسته پیام را وارد کنید: تبلیغاتی، بانکی، شخصی، اطلاع‌رسانی','تبلیغاتی');
+  if(!category)return;
+  const action=prompt('رفتار خودکار: inbox (ورودی)، archive (بایگانی)، spam (تبلیغات)، delete (حذف از داخل برنامه)','spam');
+  if(!['inbox','archive','spam','delete'].includes((action||'').trim())){toast('رفتار نامعتبر است');return}
+  const rules=smsRules();
+  rules.push({id:String(Date.now()),sender:m.address||'',sample:m.body||'',category:category.trim(),action:action.trim()});
+  saveSmsRules(rules);smsRender();toast('قانون یادگیری ذخیره شد');
+}
+function smsRulesP(){
+  const rules=smsRules();let h='<div class="c"><b>قوانین یادگیری</b><p class="sms-note">قوانین فقط روی پیام‌های جدیدی که برنامه بررسی می‌کند اعمال می‌شوند. حذف خودکار خاموش است.</p>';
+  if(!rules.length)h+='<p>هنوز قانونی ثبت نشده است.</p>';
+  rules.forEach((r,i)=>{h+='<div class="it"><div><b>'+esc(r.category)+'</b><small>'+esc(r.sender||'هر فرستنده')+' · '+esc(r.action)+'</small></div><button class="d" onclick="smsRuleDelete('+i+')">🗑</button></div>'});
+  h+='<button onclick="smsManagerP()">بازگشت</button></div>';$('dc').innerHTML=h;
+}
+function smsRuleDelete(i){const r=smsRules();r.splice(i,1);saveSmsRules(r);smsRulesP()}
+function smsDelete(id){
+  id=decodeURIComponent(id);
+  if(typeof Android==='undefined'||!Android.deleteSms){toast('حذف مستقیم از گوشی در این نسخه فعال نیست؛ پیام را می‌توانی بایگانی کنی.');return}
+  if(!confirm('پیامک از صندوق پیامک گوشی حذف شود؟'))return;
+  const result=Android.deleteSms(id);
+  if(result==='OK'){window._smsMessages=(window._smsMessages||[]).filter(m=>String(m.id)!==id);smsRender();toast('پیامک حذف شد')}
+  else toast('برای حذف مستقیم، این برنامه باید اپلیکیشن پیش‌فرض پیامک گوشی باشد.');
+}
+
+
+// ---------------- حساب‌های محلی، نقش‌ها و یادداشت تغییرات ----------------
+const AUTH_USERS='personalLocalUsersV1',AUTH_CUR='personalAuthCurrent',AUTH_VIEW='personalAuthViewAs';
+const CHANGELOG=[{v:'1.10.18',date:'۱۴۰۵/۰۹/۱۹',items:['اعلان‌ها با کانال تازه و پشتیبانی از اندروید ۱۳ به بالا','دکمه آزمایش اعلان و پیامک آزمایشی برای تست سیستم','تشخیص خودکار پیامک بانکی حتی بدون تنظیم سرشماره','درخواست خودکار مجوز اعلان و راهنمای حل مشکلات کانال','مدیریت کاربران تنها برای حساب سازنده','حداقل طول رمز به ۴ نویسه کاهش یافت','ویرایش کامل قسط با محاسبه مانده و سررسید','نمایش روزهای مانده تا سررسید هر قسط','به‌روزرسانی خودکار فهرست پیامک پس از دریافت تراکنش']},{v:'1.10.17',date:'۱۴۰۵/۰۹/۱۸',items:['اعلان جداگانه برای برداشت و واریزی بانکی','افزودن پاسخ سریع ثبت خرج، ثبت درآمد و نادیده گرفتن از اعلان','نگهداری تراکنش‌های بانکی در کارتابل تا زمان تعیین تکلیف','باز کردن مستقیم کارتابل با لمس اعلان بانکی','بستن خودکار منو هنگام ورود به بایگانی مخارج','انتخاب خودکار تب امروز و پر شدن تاریخ روز، ماه و سال با تاریخ امروز','اصلاح بازسازی فهرست کشویی دسته‌بندی برای خرج و درآمد','محاسبه جداگانه مجموع خرج و درآمد ماه با احتساب تراکنش‌های بایگانی‌شده','نمایش تغییرات نسخه پس از پایان بازیابی ابری و پیش از ورود به برنامه']},{v:'1.10.3',date:'۱۴۰۵/۰۹/۱۷',items:['اصلاح خواندن مبلغ تراکنش‌های قدیمی و مهاجرت خودکار مبلغ هنگام همگام‌سازی'],},{v:'1.10.2',date:'۱۴۰۵/۰۹/۱۷',items:['اصلاح اساسی همگام‌سازی دوطرفه؛ ادغام اطلاعات گوشی و ابر بدون جایگزینی مخرب','جلوگیری از بازنویسی فایل ابری هنگام خطای دریافت یا ساختار نامعتبر','بازیابی خودکار پروفایل حتی در صورت وجود نشانگر همگام‌سازی ناموفق','سازگاری گسترده‌تر با قالب‌های قدیمی مبلغ و نوع تراکنش']},{v:'1.10.1',date:'۱۴۰۵/۰۹/۱۷',items:['بازیابی داده‌های قدیمی مایحتاج و اصلاح بازگردانی','ذخیره تاریخ شروع و پایان بیمه','ثبت تعداد کل اقساط و توقف در قسط نهایی','همگام‌سازی سرشماره‌ها با دریافت خودکار پیامک اندروید','اصلاح محاسبه ماهانه و حفظ تاریخ اصلی هنگام بایگانی']},{v:'1.10.0',date:'۱۴۰۵/۰۹/۱۶',items:['ذخیره خودکار اطلاعات هر پروفایل در فایل مستقل فضای ابری','مدیریت کاربران و دعوت‌نامه ابری با رمز اولیه و اجبار تغییر رمز در اولین ورود','نمایش مجموع مخارج و اقساط پرداخت‌شده ماه جاری در صفحه اصلی','صفحات جزئیات مخارج ماه و اقساط پرداخت‌شده','افزودن قبوض آب، برق، گاز، تلفن و تلفن همراه','افزودن دوره پرداخت و یادآوری سه روز مانده به قسط','افزودن مدیریت بیمه خودرو، موتور و خانه با یادآوری یک ماه و یک هفته قبل','پشتیبانی از سرشماره پیامکی متنی مانند resalat bank']},{v:'1.9.1',date:'۱۴۰۵/۰۹/۱۶',items:['اصلاح تبدیل تاریخ میلادی و شمسی بر اساس تقویم رسمی فارسی','اصلاح عنوان ماه و محاسبه مجموع تراکنش‌های ماه','بازیابی تاریخ ماهانه رکوردهای قدیمی با زمان ثبت','افزودن بخش دستگاه‌ها و امکان حذف رکورد دستگاه از فهرست محلی','انتقال دکمه متوجه شدم به بالای صفحه تغییرات نسخه']},{v:'1.9.0',date:'۱۴۰۵/۰۹/۱۵',items:['طراحی تازه و خواناتر بخش‌ها و دکمه‌ها','انتقال صفحه اصلی به منوی اصلی و حذف آن از تب امروز','نمایش تاریخ شمسی بر اساس تاریخ دستگاه','نمایش همه تراکنش‌های ماه، حتی موارد بایگانی‌شده و همگام‌شده','بازطراحی لیست مایحتاج با مقدار، ویرایش، بایگانی و بازگردانی','افزودن حساب محلی، مدیریت نقش‌ها و صفحه تغییرات نسخه']},{v:'1.8.6',date:'۱۴۰۵/۰۹/۱۵',items:['افزودن مدیریت هوشمند پیامک‌ها و یادگیری از نمونه‌ها'] }];
+function authUsers(){try{return JSON.parse(localStorage.getItem(AUTH_USERS)||'[]')}catch(e){return []}}
+function setAuthUsers(a){localStorage.setItem(AUTH_USERS,JSON.stringify(a))}
+const CREATOR_U='hitman.1372';
+function isCreator(){
+ const me=authCurrent();if(!me)return false;
+ if(me.username===CREATOR_U)return true;
+ const users=authUsers();
+ if(users.some(u=>u.username===CREATOR_U))return false;
+ return me.role==='سازنده';
+}
+const CLOUD_USERS_KEY='control/users.json';
+async function cloudUsersRead(){const r=await s3('GET',CLOUD_USERS_KEY);if(!r)return null;if(r.status===404)return {users:[],updatedAt:0};if(!r.ok)throw Error('خواندن فهرست کاربران: '+r.status);return await r.json()}
+async function cloudUsersWrite(reg){reg.updatedAt=Date.now();const r=await s3('PUT',CLOUD_USERS_KEY,JSON.stringify(reg));if(!r||!r.ok)throw Error('ذخیره فهرست کاربران در ابر ناموفق بود');return true}
+async function cloudRegisterLocal(){const reg=await cloudUsersRead();if(!reg)return;const local=authUsers();if(!reg.users?.length&&local.length){reg.users=local.map(x=>({...x,active:true}));await cloudUsersWrite(reg)}else if(reg.users?.length){setAuthUsers(reg.users)}}
+
+function authCurrent(){const u=authUsers().find(x=>x.username===localStorage.getItem(AUTH_CUR));return u||null}
+async function passHash(p,salt){const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:120000,hash:'SHA-256'},key,256);return Array.from(new Uint8Array(bits)).map(x=>x.toString(16).padStart(2,'0')).join('')}
+function authOverlay(html){let x=document.getElementById('authLayer');if(!x){x=document.createElement('div');x.id='authLayer';document.body.appendChild(x)}x.className='auth-screen';x.innerHTML=html}
+function bootAuth(){
+ const users=authUsers();
+ if(!users.length){authSetupP();return}
+ const current=authCurrent();
+ if(!current){authLoginP();return}
+ if(!localStorage.getItem(AUTH_VIEW))localStorage.setItem(AUTH_VIEW,current.username);
+ const view=authUsers().find(x=>x.username===localStorage.getItem(AUTH_VIEW))||current;
+ loadProfileData(view.username,view.role);
+ ME=REAL=current.username;
+ recordDeviceLogin(current.username);
+ syncSmsSendersToAndroid(true);refreshNativePending();badge();scheduleAllReminders();dayP();
+ const showReleaseNotes=()=>{const seen=localStorage.getItem('personalChangelogSeen_'+view.username)||'';if(seen!==VER)changelogP()};
+ if(getKeys()){
+  cloudLoadProfile(view.username).then(async ok=>{
+   if(ok){syncSmsSendersToAndroid(true);refreshNativePending();badge();dayP()}
+   else await cloudSaveProfile();
+   showReleaseNotes();
+  }).catch(e=>{toast('بازیابی ابری انجام نشد؛ اطلاعات گوشی حفظ شد: '+e.message);showReleaseNotes()});
+ }else showReleaseNotes();
+}
+function authSetupP(){authOverlay('<div class="auth-card"><div style="font-size:34px">🔐</div><h2>راه‌اندازی حساب سازنده</h2><p>حساب سازنده را بساز. کلید S3 برای ثبت حساب مرکزی و فایل‌های ابری لازم است.</p><input id="setupAccess" placeholder="Access Key"><input id="setupSecret" type="password" placeholder="Secret Key"><input id="setupUser" placeholder="نام کاربری سازنده" autocomplete="username"><input id="setupPass" type="password" placeholder="رمز عبور (حداقل ۴ نویسه)" autocomplete="new-password"><input id="setupPass2" type="password" placeholder="تکرار رمز عبور"><button class="p" onclick="createFirstAdmin()">ساخت حساب سازنده</button><button onclick="authLoginP()">ورود با حسابی که قبلاً ساخته شده</button></div>')}
+async function createFirstAdmin(){const u=$('setupUser').value.trim(),p=$('setupPass').value,p2=$('setupPass2').value;if(!u||p.length<4||p!==p2){toast('نام کاربری و رمز معتبر و یکسان وارد کن');return}const a=$('setupAccess').value.trim(),sec=$('setupSecret').value.trim();if(!a||!sec){toast('کلیدهای S3 لازم است');return}localStorage.setItem(KEYS_LS,JSON.stringify({a,s:sec}));const salt=crypto.randomUUID();const users=[{username:u,role:'سازنده',salt,hash:await passHash(p,salt),createdAt:Date.now(),mustChange:false,active:true}];setAuthUsers(users);try{await cloudUsersWrite({users,updatedAt:Date.now()})}catch(e){toast('ساخت حساب محلی شد اما ثبت ابری ناموفق بود: '+e.message);return}localStorage.setItem(AUTH_CUR,u);localStorage.setItem(AUTH_VIEW,u);document.getElementById('authLayer').remove();bootAuth()}
+function authLoginP(){authOverlay('<div class="auth-card"><div style="font-size:34px">🔐</div><h2>ورود به برنامه</h2><p>نام کاربری، رمز و کلیدهای S3 را وارد کن تا مجوز از فضای ابری بررسی شود.</p><input id="loginAccess" placeholder="Access Key"><input id="loginSecret" type="password" placeholder="Secret Key"><input id="loginUser" placeholder="نام کاربری" autocomplete="username"><input id="loginPass" type="password" placeholder="رمز عبور" autocomplete="current-password"><button class="p" onclick="authLogin()">ورود</button></div>')}
+async function authLogin(){const u=$('loginUser').value.trim(),p=$('loginPass').value,a=$('loginAccess').value.trim(),sec=$('loginSecret').value.trim();if(!a||!sec){toast('کلیدهای S3 را وارد کنید');return}localStorage.setItem(KEYS_LS,JSON.stringify({a,s:sec}));try{const reg=await cloudUsersRead();if(reg&&reg.users?.length)setAuthUsers(reg.users);if(reg?.revokedDevices?.some(x=>x.id===currentDeviceId()&&x.username===u)){toast('دسترسی این دستگاه لغو شده است؛ دوباره مجوز دستگاه بگیر');return}}catch(e){toast('اتصال به فهرست کاربران ابری برقرار نشد: '+e.message);return}const rec=authUsers().find(x=>x.username===u);if(!rec||rec.active===false||await passHash(p,rec.salt)!==rec.hash){toast('نام کاربری، رمز یا مجوز ورود معتبر نیست');return}localStorage.setItem(userKeysKey(),JSON.stringify({a,s:sec}));localStorage.setItem(AUTH_CUR,u);localStorage.setItem(AUTH_VIEW,u);ME=REAL=u;recordDeviceLogin(u);try{await cloudLoadProfile(u);scheduleAllReminders()}catch(e){toast('خطا در بازیابی اطلاعات: '+e.message);return}document.getElementById('authLayer').remove();bootAuth();if(rec.mustChange)changePassP()}
+function authLogout(){try{if(typeof Android!=='undefined'&&Android.setSenders)Android.setSenders('')}catch(e){}localStorage.removeItem(AUTH_CUR);localStorage.removeItem(AUTH_VIEW);authLoginP()}
+const DEVICE_KEY='personalDeviceRegistryV1';
+function deviceRegistry(){try{return JSON.parse(localStorage.getItem(DEVICE_KEY)||'[]')}catch(e){return[]}}
+function currentDeviceId(){let id=localStorage.getItem('personalDeviceIdV1');if(!id){id='dev-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);localStorage.setItem('personalDeviceIdV1',id)}return id}
+function recordDeviceLogin(username){if(!username)return;const id=currentDeviceId(),list=deviceRegistry(),ua=navigator.userAgent||'دستگاه نامشخص';let label=/Android/i.test(ua)?'گوشی اندرویدی':/iPhone|iPad/i.test(ua)?'دستگاه iOS':/Windows/i.test(ua)?'رایانه ویندوز':/Mac/i.test(ua)?'رایانه مک':'مرورگر وب';const rec=list.find(x=>x.id===id&&x.username===username);if(rec){rec.lastSeen=Date.now();rec.label=label}else list.push({id,username,label,firstSeen:Date.now(),lastSeen:Date.now()});localStorage.setItem(DEVICE_KEY,JSON.stringify(list));cloudRegisterDevice({id,username,label,lastSeen:Date.now(),firstSeen:rec?.firstSeen||Date.now()})}
+async function cloudRegisterDevice(device){try{if(!getKeys())return;const reg=await cloudUsersRead();if(!reg)return;reg.devices=reg.devices||[];const i=reg.devices.findIndex(x=>x.id===device.id&&x.username===device.username);if(i>=0)reg.devices[i]={...reg.devices[i],...device};else reg.devices.push(device);await cloudUsersWrite(reg)}catch(e){}}
+async function devicesP(){const me=authCurrent(),isAdmin=isCreator();P('دستگاه‌ها',()=>{$('dc').innerHTML='<div class="c">در حال دریافت فهرست دستگاه‌ها از فضای ابری…</div>';});let list=[];try{const reg=await cloudUsersRead();list=(reg?.devices||[]).filter(x=>isAdmin||x.username===me?.username).sort((a,b)=>b.lastSeen-a.lastSeen)}catch(e){list=deviceRegistry().filter(x=>isAdmin||x.username===me?.username)}let h=`<div class="c"><b>📱 دستگاه‌های ثبت‌شده در فضای ابری</b><div class="big">${en2fa(list.length)}</div><small>تعداد دستگاه‌های ثبت‌شده${isAdmin?' برای همه کاربران':' برای حساب شما'}</small></div>`;if(!list.length)h+='<div class="c">هنوز دستگاهی ثبت نشده است.</div>';list.forEach(x=>{h+=`<div class="c"><div class="m"><b>📱 ${esc(x.label||'دستگاه')}</b>${x.id===currentDeviceId()&&x.username===me?.username?'<span class="role-pill">این دستگاه</span>':''}</div><div style="font-size:13px;margin-top:8px">کاربر: <b>${esc(x.username)}</b><br><small style="color:#64748b">آخرین ورود: ${new Date(x.lastSeen).toLocaleString('fa-IR')}</small></div><button class="d" style="margin-top:10px" onclick="removeCloudDevice('${encodeURIComponent(x.id)}','${encodeURIComponent(x.username)}')">حذف دسترسی دستگاه</button></div>`});$('dc').innerHTML=h}
+async function removeCloudDevice(ei,eu){const me=authCurrent(),id=decodeURIComponent(ei),username=decodeURIComponent(eu);if(!isCreator()&&me?.username!==username){toast('دسترسی ندارید');return}if(!confirm('دسترسی این دستگاه لغو شود؟ در بررسی بعدی باید دوباره وارد حساب شود.'))return;try{const reg=await cloudUsersRead();if(!reg)throw Error('فهرست ابری در دسترس نیست');reg.revokedDevices=reg.revokedDevices||[];if(!reg.revokedDevices.some(x=>x.id===id&&x.username===username))reg.revokedDevices.push({id,username,revokedAt:Date.now()});reg.devices=(reg.devices||[]).filter(x=>!(x.id===id&&x.username===username));await cloudUsersWrite(reg);localStorage.setItem(DEVICE_KEY,JSON.stringify(deviceRegistry().filter(x=>!(x.id===id&&x.username===username))));toast('دسترسی دستگاه لغو شد');devicesP()}catch(e){toast('لغو دسترسی ناموفق بود: '+e.message)}}
+function removeDevice(eu,un){const id=decodeURIComponent(eu),username=decodeURIComponent(un);if(!confirm('این دستگاه از فهرست محلی حذف شود؟ حذف این مورد، خروج از راه دور در دستگاه دیگر را انجام نمی‌دهد.'))return;localStorage.setItem(DEVICE_KEY,JSON.stringify(deviceRegistry().filter(x=>!(x.id===id&&x.username===username))));devicesP()}
+function usersP(){const me=authCurrent();if(!isCreator()){P('نقش کاربران',()=>{$('dc').innerHTML='<div class="c">این بخش فقط در دسترس حساب سازنده است.</div>'});return}P('نقش کاربران',()=>{const users=authUsers(),view=localStorage.getItem(AUTH_VIEW)||me?.username;let h=`<div class="c"><b>👥 کاربران این دستگاه</b><p style="font-size:12px;color:#64748b">فهرست حساب‌ها و دعوت‌نامه‌ها در فضای ابری ثبت می‌شود. کلید S3 فعلی بین کاربران مشترک است و به‌تنهایی جداسازی امنیتی ایجاد نمی‌کند.</p>`;users.forEach(u=>{const enc=encodeURIComponent(u.username);h+=`<div class="it"><div><b>${esc(u.username)}</b><br><small>${esc(u.role)}${u.username===view?' · نمای فعال':''}</small></div><div class="shop-actions"><button onclick="viewAsUser('${enc}')">مشاهده</button>${isCreator()&&u.role!=='سازنده'?`<button onclick="resetUserPass('${enc}')">ریست رمز</button><button onclick="toggleCloudUser('${enc}')">${u.active===false?'فعال‌سازی':'مسدودسازی'}</button><button onclick="sendCloudInvite('${enc}')">ارسال دعوت</button>`:''}</div></div>`});h+='</div>';if(isCreator())h+=`<div class="c"><b>افزودن کاربر</b><input id="newUserFirst" placeholder="نام"><input id="newUserLast" placeholder="نام خانوادگی"><input id="newUserName" placeholder="نام کاربری جدید"><input id="newUserPass" type="password" placeholder="رمز اولیه (حداقل ۴ نویسه)"><select id="newUserRole"><option value="کاربر">کاربر</option><option value="ناظر">ناظر</option></select><button class="p" onclick="createLocalUser()">ایجاد کاربر</button></div>`;h+=`<div class="c">${me&&view!==me.username?`<button class="p" onclick="viewAsUser('${encodeURIComponent(me.username)}')">↩️ بازگشت به نمای سازنده</button>`:''}<button onclick="changePassP()">🔐 تغییر رمز من</button><button onclick="authLogout()">خروج از حساب</button></div>`;$('dc').innerHTML=h})}
+async function createLocalUser(){if(!isCreator()){toast('دسترسی فقط برای سازنده است');return}const username=$('newUserName').value.trim(),password=$('newUserPass').value,role=$('newUserRole').value;if(!username||password.length<4){toast('نام کاربری و رمز اولیه حداقل ۴ نویسه لازم است');return}const users=authUsers();if(users.some(x=>x.username===username)){toast('این نام کاربری قبلاً وجود دارد');return}const salt=crypto.randomUUID();users.push({username,firstName:$('newUserFirst')?.value.trim()||'',lastName:$('newUserLast')?.value.trim()||'',role,salt,hash:await passHash(password,salt),createdAt:Date.now(),active:true,mustChange:true});setAuthUsers(users);try{const reg=await cloudUsersRead()||{users:[]};reg.users=users;await cloudUsersWrite(reg);toast('کاربر در فضای ابری ساخته شد؛ رمز اولیه باید در اولین ورود تغییر کند')}catch(e){toast('ذخیره ابری کاربر ناموفق بود: '+e.message)}usersP()}
+function viewAsUser(encoded){if(!isCreator()){toast('دسترسی فقط برای سازنده است');return}const u=decodeURIComponent(encoded),rec=authUsers().find(x=>x.username===u);if(!rec)return;save();localStorage.setItem(AUTH_VIEW,u);loadProfileData(u,rec.role);toast('نمای کاربر '+u+' فعال شد');const seen=localStorage.getItem('personalChangelogSeen_'+u)||'';if(seen!==VER)changelogP();else usersP()}
+async function resetUserPass(encoded){if(!isCreator()){toast('دسترسی فقط برای سازنده است');return}const u=decodeURIComponent(encoded),p=prompt('رمز جدید برای '+u+' (حداقل ۴ نویسه):');if(p===null)return;if(p.length<4){toast('رمز باید حداقل ۴ نویسه باشد');return}const users=authUsers(),x=users.find(a=>a.username===u);if(!x)return;x.salt=crypto.randomUUID();x.hash=await passHash(p,x.salt);x.mustChange=true;setAuthUsers(users);try{const reg=await cloudUsersRead()||{users:[]};reg.users=users;await cloudUsersWrite(reg);toast('رمز موقت ابری ثبت شد؛ کاربر باید آن را تغییر دهد')}catch(e){toast('خطای ذخیره ابری: '+e.message)}usersP()}
+async function toggleCloudUser(encoded){if(!isCreator())return;const u=decodeURIComponent(encoded),users=authUsers(),x=users.find(a=>a.username===u);if(!x)return;x.active=x.active===false;setAuthUsers(users);try{const reg=await cloudUsersRead()||{users:[]};reg.users=users;await cloudUsersWrite(reg);toast(x.active?'کاربر فعال شد':'کاربر مسدود شد')}catch(e){toast('خطای ذخیره وضعیت: '+e.message)}usersP()}
+async function sendCloudInvite(encoded){if(!isCreator())return;const u=decodeURIComponent(encoded),users=authUsers(),x=users.find(a=>a.username===u);if(!x)return;const reg=await cloudUsersRead()||{users:[]};reg.inbox=reg.inbox||{};reg.inbox[u]=reg.inbox[u]||[];reg.inbox[u].push({id:crypto.randomUUID(),type:'invite',title:'دعوت‌نامه ورود به برنامه',body:'حساب شما فعال شده است. با نام کاربری '+u+' و رمز اولیه‌ای که سازنده به شما داده وارد شوید. سپس رمز را تغییر دهید و کلیدهای S3 را در همگام‌سازی وارد کنید.',createdAt:Date.now(),read:false});await cloudUsersWrite(reg);toast('دعوت‌نامه در کارتابل ابری کاربر ثبت شد')}
+async function cloudInbox(){const u=localStorage.getItem(AUTH_CUR);if(!u)return[];try{const r=await cloudUsersRead();return r?.inbox?.[u]||[]}catch(e){return[]}}
+function changePassP(){P('تغییر رمز عبور',()=>{$('dc').innerHTML='<div class="c"><b>تغییر رمز عبور</b><input id="oldPass" type="password" placeholder="رمز فعلی"><input id="newPass" type="password" placeholder="رمز جدید (حداقل ۴ نویسه)"><input id="newPass2" type="password" placeholder="تکرار رمز جدید"><button class="p" onclick="saveMyPass()">ذخیره رمز جدید</button></div>'})}
+async function saveMyPass(){const u=authCurrent(),old=$('oldPass').value,n=$('newPass').value,n2=$('newPass2').value;if(!u||await passHash(old,u.salt)!==u.hash){toast('رمز فعلی درست نیست');return}if(n.length<4||n!==n2){toast('رمز جدید معتبر نیست یا تکرار آن یکسان نیست');return}const users=authUsers(),x=users.find(a=>a.username===u.username);x.salt=crypto.randomUUID();x.hash=await passHash(n,x.salt);x.mustChange=false;setAuthUsers(users);try{const reg=await cloudUsersRead()||{users:[]};reg.users=users;await cloudUsersWrite(reg)}catch(e){toast('رمز محلی تغییر کرد اما ثبت ابری ناموفق بود');return}toast('رمز عبور در فضای ابری تغییر کرد');usersP()}
+function changelogP(){P('تغییرات نسخه',()=>{const u=authUsers().find(x=>x.username===(localStorage.getItem(AUTH_VIEW)||authCurrent()?.username)),key='personalChangelogSeen_'+(u?.username||'guest'),seen=localStorage.getItem(key)||'';let h='<div class="c"><div style="display:flex;justify-content:flex-start;margin-bottom:12px"><button class="p" onclick="markChangelogSeen()">متوجه شدم ✓</button></div><b>📝 تغییرات برنامه</b><p style="color:#64748b;font-size:12px">در هر ورود، نسخه‌هایی که هنوز مشاهده نکرده‌ای مشخص می‌شوند.</p>';CHANGELOG.forEach(c=>{const fresh=c.v>seen;h+='<div class="c" style="background:#f8fbfa"><div class="m"><b>نسخه '+c.v+'</b>'+(fresh?'<span class="role-pill">جدید</span>':'')+'</div><small style="color:#64748b">'+c.date+'</small><ul>'+c.items.map(x=>'<li style="margin:7px 0">'+esc(x)+'</li>').join('')+'</ul></div>'});h+='</div>';$('dc').innerHTML=h})}
+function markChangelogSeen(){const u=authUsers().find(x=>x.username===(localStorage.getItem(AUTH_VIEW)||authCurrent()?.username));if(u)localStorage.setItem('personalChangelogSeen_'+u.username,VER);toast('تغییرات به‌عنوان مشاهده‌شده ثبت شد');dayP()}
+function isReadOnlyView(){const u=authUsersSafe().find(x=>x.username===(localStorage.getItem('personalAuthViewAs')||localStorage.getItem('personalAuthCurrent')));return u?.role==='ناظر'}
+document.addEventListener('click',e=>{if(!isReadOnlyView())return;const b=e.target.closest('button');if(!b)return;const code=b.getAttribute('onclick')||'';if(/\b(add|save|del|arc|unarc|checkShop|editShop|restoreShop|processPending)\s*\(|D\.[A-Za-z0-9_]+\s*=/.test(code)){e.preventDefault();e.stopImmediatePropagation();toast('حالت ناظر فقط امکان مشاهده دارد')}} ,true);
+document.addEventListener('change',e=>{if(!isReadOnlyView())return;const el=e.target;if(el.matches('input[type=checkbox]')&&/checkShop/.test(el.getAttribute('onchange')||'')){el.checked=false;e.stopImmediatePropagation();toast('حالت ناظر فقط امکان مشاهده دارد')}},true);
+window.addEventListener('online',()=>{if(localStorage.getItem(AUTH_CUR))cloudSaveProfile()});
+bootAuth();
+</script></body></html>
