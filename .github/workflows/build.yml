@@ -32,7 +32,7 @@ jobs:
       - name: Validate Gradle wrapper
         run: ./gradlew --version
 
-      - name: Build installable signed release APK
+      - name: Build unsigned release APK
         run: ./gradlew --no-daemon clean assembleRelease
 
       - name: Upload APK artifact
