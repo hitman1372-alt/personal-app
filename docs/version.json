@@ -1,15 +1,15 @@
 {
-  "versionCode": 31,
-  "versionName": "1.10.21",
+  "versionCode": 32,
+  "versionName": "1.10.22",
   "description": "نسخه اولیه با قابلیت بروزرسانی خودکار",
   "releaseDate": "2026-12-11",
-  "updateUrl": "https://YOUR_USERNAME.github.io/YOUR_REPO/app.html",
-  "apkUrl": "https://github.com/YOUR_USERNAME/YOUR_REPO/releases/download/v1.10.21/app-release.apk",
+  "updateUrl": "https://hitman1372.github.io/personal-app/app.html",
+  "apkUrl": "https://github.com/hitman1372.github.io/personal-app/releases/download/v1.10.22/app-release.apk",
   "changelog": [
     "✨ افزودن سیستم بروزرسانی خودکار",
     "🚀 بهبود عملکرد و رابط کاربری",
     "🔧 رفع مشکلات گزارش شده"
   ],
-  "minAppVersion": 31,
+  "minAppVersion": 32,
   "forceUpdate": false
 }
