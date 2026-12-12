@@ -1,44 +1,24 @@
-name: Android CI
-
-on:
-  push:
-    branches: [ main, master ]
-  pull_request:
-    branches: [ main, master ]
-  workflow_dispatch:
-
-permissions:
-  contents: read
-
+name: build
+on: [push, workflow_dispatch]
 jobs:
-  build:
+  b:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Make Gradle wrapper executable
-        run: chmod +x ./gradlew
-
-      - name: Validate Gradle wrapper
-        run: ./gradlew --version
-
-      - name: Build debug APK (automatically signed for installation)
-        run: ./gradlew --no-daemon clean assembleDebug
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: personal-app-debug
-          path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-          retention-days: 14
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: chmod +x gradlew
+      - name: Create keystore
+        run: |
+          keytool -genkeypair -v \
+            -keystore app/personal.keystore \
+            -alias personal \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass personal123 \
+            -keypass personal123 \
+            -dname "CN=Personal, OU=Personal, O=Personal, L=Tehran, ST=Tehran, C=IR"
+      - run: ./gradlew assembleRelease --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: app/build/outputs/apk/release/app-release.apk }

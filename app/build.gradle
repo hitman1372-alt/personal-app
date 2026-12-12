@@ -1,35 +1,28 @@
-plugins {
-    id 'com.android.application'
-}
-
+plugins { id 'com.android.application' }
 android {
-    namespace 'ir.personal.sms'
-    compileSdk 34
-
-    defaultConfig {
-        applicationId 'ir.personal.sms'
-        minSdk 24
-        targetSdk 34
-        versionCode 31
-        versionName '1.10.21'
+  namespace 'ir.personal.sms'
+  compileSdk 34
+  defaultConfig { applicationId 'ir.personal.sms'; minSdk 24; targetSdk 34; versionCode 11024; versionName '1.10.24' }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+  signingConfigs {
+    release {
+      storeFile file('personal.keystore')
+      storePassword 'personal123'
+      keyAlias 'personal'
+      keyPassword 'personal123'
     }
-
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
+  }
+  buildTypes {
+    release {
+      signingConfig signingConfigs.release
+      minifyEnabled false
     }
-
-
-    buildTypes {
-        release {
-            minifyEnabled false
-        }
-        debug {
-        }
+    debug {
+      signingConfig signingConfigs.release
     }
+  }
 }
-
 dependencies {
-    implementation 'androidx.appcompat:appcompat:1.6.1'
-    implementation 'com.google.android.material:material:1.10.0'
+  implementation 'androidx.appcompat:appcompat:1.6.1'
+  implementation 'com.google.android.material:material:1.10.0'
 }

@@ -17,19 +17,6 @@ class Store {
     JSONArray a=arr(c,"pending"),n=new JSONArray();
     for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);if(o!=null&&!id.equals(o.optString("id")))n.put(o);}
     put(c,"pending",n);JSONArray s=arr(c,"seen");s.put(id);put(c,"seen",s);}
-  static synchronized void resolve(Context c,String id,String decision,String note){
-    JSONArray pending=arr(c,"pending"), resolved=arr(c,"resolved"), keep=new JSONArray();
-    JSONObject found=null;
-    for(int i=0;i<pending.length();i++){
-      JSONObject o=pending.optJSONObject(i);
-      if(o!=null && id.equals(o.optString("id"))) found=o; else if(o!=null) keep.put(o);
-    }
-    put(c,"pending",keep);
-    if(found!=null){
-      try { found.put("decision",decision).put("note",note==null?"":note).put("resolvedAt",System.currentTimeMillis()); resolved.put(found); put(c,"resolved",resolved); }
-      catch(Exception ignored){}
-    }
-  }
   static long num(String s){try{return Long.parseLong(s.replace(",","").replace("٬","").trim());}catch(Exception e){return 0;}}
   // returns true if added
   static synchronized boolean add(Context c,String body,long ts){

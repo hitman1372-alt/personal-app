@@ -7,7 +7,6 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.*;
-import android.util.Log;
 import android.widget.Toast;
 import java.io.*;
 
@@ -23,69 +22,58 @@ public class MainActivity extends Activity {
     updateManager = new UpdateManager(this);
     
     w=new WebView(this);
-    w.setBackgroundColor(android.graphics.Color.WHITE);
     WebSettings s=w.getSettings();
-    s.setJavaScriptEnabled(true);
-    s.setDomStorageEnabled(true);
-    s.setAllowFileAccess(true);
-    s.setAllowContentAccess(true);
-    s.setJavaScriptCanOpenWindowsAutomatically(true);
-    s.setCacheMode(WebSettings.LOAD_NO_CACHE);
-    final boolean[] fallbackUsed = {false};
-    w.setWebChromeClient(new WebChromeClient(){
-      @Override public boolean onConsoleMessage(ConsoleMessage m) {
-        Log.e("PersonalWebView", m.message()+" -- line "+m.lineNumber());
-        return true;
-      }
-    });
+    s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(true);s.setCacheMode(WebSettings.LOAD_DEFAULT);
     w.setWebViewClient(new WebViewClient(){
-      @Override public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError e){
-        if (r != null && r.isForMainFrame() && !fallbackUsed[0]) {
-          fallbackUsed[0] = true;
-          Log.e("PersonalWebView", "HTML load failed: "+e.getDescription());
-          v.loadUrl("file:///android_asset/index.html");
-        }
-      }
-      @Override public void onPageFinished(WebView v, String url) {
-        super.onPageFinished(v, url);
-        Log.d("PersonalWebView", "Page loaded: "+url);
+      public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError e){
+        w.loadUrl("file:///android_asset/index.html");
       }
     });
     w.addJavascriptInterface(new Br(),"Android");
     setContentView(w);
-
-    // ابتدا فایل همراه برنامه بارگذاری می‌شود؛ در صورت معتبر بودن، آپدیت محلی قابل استفاده است.
-    loadHtml();    
-    // بررسی خودکار محتوای آنلاین در هر بار ورود؛ در صورت تغییر، صفحه جدید بارگذاری می‌شود.
-    updateManager.checkForUpdates(updated -> runOnUiThread(() -> {
-      if (updated && w != null) {
-        loadHtml();
-        Toast.makeText(MainActivity.this, "برنامه به‌صورت خودکار به‌روزرسانی شد", Toast.LENGTH_SHORT).show();
-      }
-    }));
+    
+    // بارگذاری HTML (محلی یا از assets)
+    loadHtml();
+    
+    // بررسی آپدیت
+    if ("ACTION_UPDATE_APP".equals(getIntent().getAction())) {
+      showUpdateDialog();
+    } else {
+      updateManager.checkForUpdates();
+    }
   }
   
   private void loadHtml() {
-    // فایل آپدیت ناقص/خالی نباید صفحه سفید ایجاد کند.
     if (updateManager.hasLocalUpdate()) {
-      File f = updateManager.getHtmlFile();
-      if (f.isFile() && f.length() > 5000) {
-        try (FileInputStream in = new FileInputStream(f)) {
-          byte[] head = new byte[256];
-          int n = in.read(head);
-          String start = n > 0 ? new String(head, 0, n, "UTF-8").toLowerCase() : "";
-          if (start.contains("<!doctype html") || start.contains("<html")) {
-            w.loadUrl("file://" + f.getAbsolutePath());
-            return;
-          }
-        } catch (Exception e) {
-          Log.e("PersonalWebView", "Invalid local update; using bundled HTML", e);
-        }
-      }
+      w.loadUrl("file://" + updateManager.getHtmlFile().getAbsolutePath());
+    } else {
+      w.loadUrl("file:///android_asset/index.html");
     }
-    w.loadUrl("file:///android_asset/index.html");
   }
-
+  
+  private void showUpdateDialog() {
+    new AlertDialog.Builder(this)
+      .setTitle("بروزرسانی در دسترس است")
+      .setMessage("آیا می‌خواهید نسخه جدید را دانلود کنید؟")
+      .setPositiveButton("بروزرسانی", (d, i) -> downloadUpdate())
+      .setNegativeButton("بعداً", null)
+      .show();
+  }
+  
+  private void downloadUpdate() {
+    Toast.makeText(this, "در حال دانلود...", Toast.LENGTH_SHORT).show();
+    new Thread(() -> {
+      boolean success = updateManager.downloadUpdate();
+      runOnUiThread(() -> {
+        if (success) {
+          Toast.makeText(this, "بروزرسانی دانلود شد! لطفاً اپلیکیشن را ببندید و دوباره باز کنید.", Toast.LENGTH_LONG).show();
+        } else {
+          Toast.makeText(this, "خطا در دانلود", Toast.LENGTH_SHORT).show();
+        }
+      });
+    }).start();
+  }
+  
   protected void onNewIntent(Intent i){super.onNewIntent(i);w.evaluateJavascript("smsCheck()",null);}
   public void onBackPressed(){moveTaskToBack(true);}
   

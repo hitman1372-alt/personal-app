@@ -1,9 +1,28 @@
-// Top-level build file where you can add configuration options common to all sub-projects/modules.
-plugins {
-    id 'com.android.application' version '8.5.0' apply false
-    id 'com.android.library' version '8.5.0' apply false
+plugins { id 'com.android.application' }
+android {
+  namespace 'ir.personal.sms'
+  compileSdk 34
+  defaultConfig { applicationId 'ir.personal.sms'; minSdk 24; targetSdk 34; versionCode 11024; versionName '1.10.24' }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+  signingConfigs {
+    release {
+      storeFile file('personal.keystore')
+      storePassword 'personal123'
+      keyAlias 'personal'
+      keyPassword 'personal123'
+    }
+  }
+  buildTypes {
+    release {
+      signingConfig signingConfigs.release
+      minifyEnabled false
+    }
+    debug {
+      signingConfig signingConfigs.release
+    }
+  }
 }
-
-task clean(type: Delete) {
-    delete rootProject.buildDir
+dependencies {
+  implementation 'androidx.appcompat:appcompat:1.6.1'
+  implementation 'com.google.android.material:material:1.10.0'
 }
