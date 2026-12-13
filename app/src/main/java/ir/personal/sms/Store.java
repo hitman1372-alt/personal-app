@@ -1,0 +1,60 @@
+package ir.personal.sms;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+class Store {
+  static SharedPreferences sp(Context c){return c.getSharedPreferences("d",0);}
+  static String senders(Context c){return sp(c).getString("senders","ResalatBank");}
+  static String owner(Context c){return sp(c).getString("activeUser","guest");}
+  static synchronized void assignLegacyOwner(Context c,String user){for(String key:new String[]{"pending","resolved"}){JSONArray src=arr(c,key),out=new JSONArray();for(int i=0;i<src.length();i++){JSONObject o=src.optJSONObject(i);if(o!=null){if(!o.has("owner"))try{o.put("owner",user);}catch(Exception ignored){}out.put(o);}}put(c,key,out);}}
+  static JSONArray pendingForUser(Context c,String user){JSONArray src=arr(c,"pending"),out=new JSONArray();for(int i=0;i<src.length();i++){JSONObject o=src.optJSONObject(i);if(o!=null&&(user.equals(o.optString("owner","guest"))))out.put(o);}return out;}
+  static synchronized JSONArray takeResolvedForUser(Context c,String user){JSONArray src=arr(c,"resolved"),out=new JSONArray(),keep=new JSONArray();for(int i=0;i<src.length();i++){JSONObject o=src.optJSONObject(i);if(o==null)continue;if(user.equals(o.optString("owner","guest")))out.put(o);else keep.put(o);}put(c,"resolved",keep);return out;}
+  static String norm(String s){return s==null?"":s.toLowerCase().replace(" ","").replace("‌","").trim();}
+  static boolean match(Context c,String from){
+    if(from==null)return false;
+    String src=norm(from);
+    for(String raw:senders(c).split("[,،;؛\\n]+")){
+      String token=norm(raw);
+      if(!token.isEmpty()&&src.contains(token))return true;
+    }
+    return false;
+  }
+  static JSONArray arr(Context c,String k){try{return new JSONArray(sp(c).getString(k,"[]"));}catch(Exception e){return new JSONArray();}}
+  static void put(Context c,String k,JSONArray a){sp(c).edit().putString(k,a.toString()).apply();}
+  static synchronized void done(Context c,String id){
+    JSONArray a=arr(c,"pending"),n=new JSONArray();
+    for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);if(o!=null&&!id.equals(o.optString("id")))n.put(o);}
+    put(c,"pending",n);JSONArray seen=arr(c,"seen");seen.put(id);put(c,"seen",seen);
+  }
+  static synchronized void resolve(Context c,String id,String decision,String note){
+    JSONArray pending=arr(c,"pending"),resolved=arr(c,"resolved"),keep=new JSONArray();JSONObject found=null;
+    for(int i=0;i<pending.length();i++){JSONObject o=pending.optJSONObject(i);if(o!=null&&id.equals(o.optString("id")))found=o;else if(o!=null)keep.put(o);}
+    put(c,"pending",keep);
+    if(found!=null){try{JSONArray seen=arr(c,"seen");seen.put(id);put(c,"seen",seen);found.put("decision",decision).put("note",note==null?"":note).put("resolvedAt",System.currentTimeMillis());resolved.put(found);put(c,"resolved",resolved);}catch(Exception ignored){}}
+  }
+  static synchronized JSONArray takeResolved(Context c){JSONArray a=arr(c,"resolved");put(c,"resolved",new JSONArray());return a;}
+  static String ascii(String s){if(s==null)return "";StringBuilder b=new StringBuilder();for(char ch:s.toCharArray()){if(ch>='۰'&&ch<='۹')b.append((char)('0'+ch-'۰'));else if(ch>='٠'&&ch<='٩')b.append((char)('0'+ch-'٠'));else b.append(ch);}return b.toString();}
+  static long num(String s){try{return Long.parseLong(ascii(s).replace(",","").replace("٬","").replace(" ","").trim());}catch(Exception e){return 0;}}
+  static synchronized boolean add(Context c,String sender,String body,long ts){
+    if(body==null)return false;
+    String text=ascii(body);
+    boolean exp=Pattern.compile("برداشت|خرید|withdraw|debit|purchase",Pattern.CASE_INSENSITIVE).matcher(text).find();
+    boolean inc=Pattern.compile("واریز|واریزی|دریافت|deposit|credit",Pattern.CASE_INSENSITIVE).matcher(text).find();
+    Matcher signed=Pattern.compile("(?m)^\\s*([+-])\\s*([\\d,٬]+)\\s*$").matcher(text);
+    long amt=0;
+    if(signed.find()){exp=signed.group(1).equals("-");inc=!exp;amt=num(signed.group(2));}
+    if(amt<=0){Matcher m=Pattern.compile("(?:مبلغ|amount)[^\\d]{0,30}([\\d][\\d,٬]{2,})",Pattern.CASE_INSENSITIVE).matcher(text);boolean found=m.find();if(!found){m=Pattern.compile("(?:برداشت|واریز|واریزی)[^\\d]{0,20}([\\d][\\d,٬]{2,})",Pattern.CASE_INSENSITIVE).matcher(text);found=m.find();}if(found)amt=num(m.group(1));}
+    if(!exp&&!inc){Matcher m=Pattern.compile("(?m)^\\s*([+-])\\s*([\\d,٬]+)\\s*$").matcher(text);if(m.find()){exp=m.group(1).equals("-");inc=!exp;amt=num(m.group(2));}}
+    if(amt<=0||(!exp&&!inc))return false;
+    if(Pattern.compile("ریال|ريال|rial",Pattern.CASE_INSENSITIVE).matcher(text).find())amt=Math.max(1,Math.round(amt/10.0));
+    Matcher d=Pattern.compile("(\\d{2}/\\d{2})[_\\s]+(\\d{2}:\\d{2})").matcher(text);String dt=d.find()?d.group(1)+" "+d.group(2):"";
+    String id=Integer.toHexString((sender+"|"+text).hashCode())+"_"+ts;
+    for(String k:new String[]{"pending","seen","resolved"}){JSONArray a=arr(c,k);for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);if(o!=null&&id.equals(o.optString("id")))return false;if(id.equals(a.optString(i)))return false;}}
+    try{JSONObject o=new JSONObject().put("id",id).put("amt",amt).put("bal",-1).put("dt",dt).put("ts",ts).put("type",exp?"exp":"inc").put("sender",sender==null?"":sender).put("body",body).put("owner",owner(c));JSONArray p=arr(c,"pending");p.put(o);put(c,"pending",p);return true;}catch(Exception e){return false;}
+  }
+}
