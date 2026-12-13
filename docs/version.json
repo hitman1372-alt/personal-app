@@ -1,7 +1,7 @@
 {
-  "versionCode": 35,
-  "versionName": "1.10.25",
-  "description": "رفع خطای دریافت کاربران و دستگاه‌ها، اصلاح نمایش سرشماره‌ها، فرم خرج و عملیات تراکنش‌ها",
+  "versionCode": 1001,
+  "versionName": "1.10.1",
+  "description": "تغییرات جدید برنامه مدیریت فردی",
   "releaseDate": "2026-12-13",
   "htmlUrl": "https://hitman1372-alt.github.io/personal-app/app.html",
   "changelog": [
