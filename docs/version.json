@@ -1,8 +1,8 @@
 {
-  "versionCode": 38,
-  "versionName": "1.10.28",
-  "description": "بازیابی امن اطلاعات ابری، پشتیبان‌گیری پروفایل، مدیریت دسته‌بندی و صندوق پیام گفت‌وگومحور",
-  "releaseDate": "2026-12-14",
+  "versionCode": 1008,
+  "versionName": "1.10.8",
+  "description": "تغییرات جدید برنامه مدیریت فردی",
+  "releaseDate": "2026-12-13",
   "htmlUrl": "https://hitman1372-alt.github.io/personal-app/app.html",
   "changelog": [
     "جلوگیری از بازنویسی اطلاعات ابری هنگام خطا یا نبود فایل پروفایل",
