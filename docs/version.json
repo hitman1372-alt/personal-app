@@ -1,7 +1,7 @@
 {
-  "versionCode": 34,
-  "versionName": "1.10.26",
-  "description": "اصلاح ورود سازنده، تشخیص حروف نام کاربری و نمایش خطاهای ورود",
+  "versionCode": 1002,
+  "versionName": "1.10.2",
+  "description": "تغییرات جدید برنامه مدیریت فردی",
   "releaseDate": "2026-12-13",
   "htmlUrl": "https://hitman1372-alt.github.io/personal-app/app.html",
   "changelog": [
