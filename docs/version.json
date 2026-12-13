@@ -1,8 +1,8 @@
 {
-  "versionCode": 40,
-  "versionName": "1.10.30",
-  "description": "اصلاح همگام‌سازی و انتقال امن اطلاعات بین نام‌های کاربری با حروف متفاوت",
-  "releaseDate": "2026-12-14",
+  "versionCode": 1011,
+  "versionName": "1.10.11",
+  "description": "تغییرات جدید برنامه مدیریت فردی",
+  "releaseDate": "2026-12-13",
   "htmlUrl": "https://hitman1372-alt.github.io/personal-app/app.html",
   "changelog": [
     "همگام‌سازی ابتدا تمام حالت‌های نام کاربری اصلی و کوچک/عنوانی را می‌خواند و فایل دارای بیشترین اطلاعات را مبنا قرار می‌دهد",
