@@ -1,7 +1,7 @@
 {
-  "versionCode": 1028,
-  "versionName": "1.10.28",
-  "description": "تغییرات جدید برنامه مدیریت فردی",
+  "versionCode": 1030,
+  "versionName": "1.10.30",
+  "description": "اصلاح پیامک بانکی، اقساط، قبوض و خروج از برنامه",
   "releaseDate": "2026-12-14",
   "htmlUrl": "https://hitman1372-alt.github.io/personal-app/app.html",
   "changelog": [
