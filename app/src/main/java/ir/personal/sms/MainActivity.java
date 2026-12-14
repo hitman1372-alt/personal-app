@@ -14,6 +14,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.provider.Telephony;
 import android.webkit.*;
 import android.widget.Toast;
 import java.io.*;
@@ -49,6 +50,7 @@ public class MainActivity extends Activity {
     @JavascriptInterface public String getInbox(){org.json.JSONArray a=new org.json.JSONArray();try(Cursor c=getContentResolver().query(Uri.parse("content://sms/inbox"),new String[]{"_id","address","body","date"},null,null,"date DESC LIMIT 200")){while(c!=null&&c.moveToNext()){org.json.JSONObject o=new org.json.JSONObject();o.put("id",c.getString(0));o.put("address",c.getString(1));o.put("body",c.getString(2));o.put("date",c.getLong(3));a.put(o);}}catch(Exception ignored){}return a.toString();}
     @JavascriptInterface public int scanInbox(){return scan();}
     @JavascriptInterface public String deleteSms(String id){try{int n=getContentResolver().delete(Uri.parse("content://sms/"+id),null,null);return n>0?"OK":"NO_PERMISSION";}catch(Exception e){return "NO_PERMISSION";}}
+    @JavascriptInterface public boolean canDeleteSms(){try{return getPackageName().equals(Telephony.Sms.getDefaultSmsPackage(MainActivity.this));}catch(Exception e){return false;}}
     @JavascriptInterface public void scheduleReminder(String id,String title,String body,long when){try{Intent i=new Intent(MainActivity.this,ReminderReceiver.class).putExtra("title",title).putExtra("body",body).putExtra("id",id);PendingIntent pi=PendingIntent.getBroadcast(MainActivity.this,id.hashCode(),i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);AlarmManager am=(AlarmManager)getSystemService(ALARM_SERVICE);if(am!=null)am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,when,pi);}catch(Exception ignored){}}
     @JavascriptInterface public String testNotification(){try{SmsReceiver.test(MainActivity.this);return "OK";}catch(Exception e){return e.getMessage()==null?"ERROR":e.getMessage();}}
     @JavascriptInterface public void simulateSms(String sender,String body){try{if(Store.add(MainActivity.this,sender,body,System.currentTimeMillis())){org.json.JSONArray a=Store.arr(MainActivity.this,"pending");String id=a.length()>0?a.optJSONObject(a.length()-1).optString("id"):"test";SmsReceiver.notifyUser(MainActivity.this,body,sender,id);}}catch(Exception ignored){}}
