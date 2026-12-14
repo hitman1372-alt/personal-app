@@ -51,14 +51,14 @@ public class MainActivity extends Activity {
   }
   private void loadHtml(){if(updateManager.hasLocalUpdate())w.loadUrl("file://"+updateManager.getHtmlFile().getAbsolutePath());else w.loadUrl("file:///android_asset/index.html");}
   @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);openKartOnStart=i!=null&&i.getBooleanExtra("open_kart",false);if(w!=null){w.postDelayed(()->w.evaluateJavascript("if(typeof refreshNativePending=== 'function'){refreshNativePending()} if(Android.consumeOpenKart&&Android.consumeOpenKart()&&typeof kart==='function'){kart()}",null),400);}}
-  @Override protected void onResume(){super.onResume();if(w!=null)w.postDelayed(()->w.evaluateJavascript("if(typeof refreshNativePending=== 'function'){refreshNativePending()}",null),250);}
+  @Override protected void onResume(){super.onResume();if(w!=null)w.postDelayed(()->w.evaluateJavascript("if(typeof refreshNativePending=== 'function'){refreshNativePending()} if(typeof processIncomingSmsForRules==='function'){processIncomingSmsForRules()}",null),700);}
   @Override protected void onDestroy(){try{unregisterReceiver(bankResolvedReceiver);}catch(Exception ignored){}super.onDestroy();}
   public void onBackPressed(){
     if(w!=null){w.evaluateJavascript("document.body.classList.contains('message-fullscreen')?'FULLSCREEN':'NORMAL'",value->{if("\"FULLSCREEN\"".equals(value)){w.evaluateJavascript("messageBoxClose()",null);}else{moveTaskToBack(true);}});}
     else moveTaskToBack(true);
   }
   class Br {
-    @JavascriptInterface public void exitApp(){runOnUiThread(()->{if(Build.VERSION.SDK_INT>=21)finishAndRemoveTask();else finish();});}
+    @JavascriptInterface public void exitApp(){runOnUiThread(()->{if(Build.VERSION.SDK_INT>=21){finishAffinity();finishAndRemoveTask();}else finish();});}
     @JavascriptInterface public boolean consumeOpenKart(){boolean v=openKartOnStart;openKartOnStart=false;return v;}
     @JavascriptInterface public String pending(){return Store.pendingForUser(MainActivity.this,Store.owner(MainActivity.this)).toString();}
     @JavascriptInterface public String getTransactions(){return Store.pendingForUser(MainActivity.this,Store.owner(MainActivity.this)).toString();}
