@@ -1,7 +1,7 @@
 {
-  "versionCode": 1029,
-  "versionName": "1.10.29",
-  "description": "رفع خطای باز شدن صندوق پیام و مقاوم‌سازی نمایش پیام‌ها",
+  "versionCode": 1019,
+  "versionName": "1.10.19",
+  "description": "تغییرات جدید برنامه مدیریت فردی",
   "releaseDate": "2026-12-14",
   "htmlUrl": "https://hitman1372-alt.github.io/personal-app/app.html",
   "changelog": [
