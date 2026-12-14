@@ -10,8 +10,8 @@ android {
         applicationId 'ir.personal.sms'
         minSdk 24
         targetSdk 34
-        versionCode 1025
-        versionName '1.10.25'
+        versionCode 1026
+        versionName '1.10.26'
     }
 
     compileOptions {
