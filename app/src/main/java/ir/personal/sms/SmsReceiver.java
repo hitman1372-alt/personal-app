@@ -13,8 +13,26 @@ public class SmsReceiver extends BroadcastReceiver {
     Map<String,StringBuilder> by=new LinkedHashMap<>();
     for(SmsMessage m:ms){String a=m.getOriginatingAddress();if(a==null)continue;if(!by.containsKey(a))by.put(a,new StringBuilder());by.get(a).append(m.getMessageBody());}
     for(Map.Entry<String,StringBuilder> e:by.entrySet())if(Store.match(c,e.getKey())){
-      String body=e.getValue().toString();if(Store.add(c,e.getKey(),body,ms[0].getTimestampMillis())){org.json.JSONArray rows=Store.arr(c,"pending");String id=rows.length()>0?rows.optJSONObject(rows.length()-1).optString("id"):Integer.toHexString((e.getKey()+"|"+body).hashCode());notifyUser(c,body,e.getKey(),id);}
+      String body=e.getValue().toString();long stamp=ms[0].getTimestampMillis();String unique=Integer.toHexString((e.getKey()+"|"+body+"|"+stamp).hashCode());
+      if(!claimNotification(c,unique))continue;
+      if(Store.add(c,e.getKey(),body,stamp)){
+        org.json.JSONArray rows=Store.arr(c,"pending");String id=rows.length()>0?rows.optJSONObject(rows.length()-1).optString("id"):unique;notifyUser(c,body,e.getKey(),id);
+      }else notifyMessage(c,body,e.getKey(),unique);
     }
+  }
+  private static boolean claimNotification(Context c,String id){
+    android.content.SharedPreferences p=c.getSharedPreferences("sms_notification_seen",0);String key="n_"+id;
+    if(p.getBoolean(key,false))return false;p.edit().putBoolean(key,true).apply();return true;
+  }
+  private static void notifyMessage(Context c,String body,String sender,String id){
+    NotificationManager nm=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);if(nm==null)return;
+    String channel="bank_transactions";
+    if(Build.VERSION.SDK_INT>=26)nm.createNotificationChannel(new NotificationChannel(channel,"پیامک‌های بانکی و قبوض",NotificationManager.IMPORTANCE_HIGH));
+    Intent open=new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+    PendingIntent content=PendingIntent.getActivity(c,id.hashCode(),open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+    Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(c,channel):new Notification.Builder(c).setPriority(Notification.PRIORITY_HIGH);
+    b.setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("پیامک بانکی یا قبض جدید").setContentText("پیام از "+sender+" دریافت شد.").setStyle(new Notification.BigTextStyle().bigText(body)).setContentIntent(content).setAutoCancel(true);
+    nm.notify(id.hashCode(),b.build());
   }
   static void notifyUser(Context c,String body,String sender,String id){
     NotificationManager nm=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);if(nm==null)return;

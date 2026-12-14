@@ -2,6 +2,7 @@ package ir.personal.sms;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -14,18 +15,36 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.provider.ContactsContract;
+import android.text.InputType;
 import android.provider.Telephony;
 import android.webkit.*;
 import android.widget.Toast;
+import android.widget.EditText;
+import java.util.HashMap;
+import java.util.Map;
 import java.io.*;
 
 public class MainActivity extends Activity {
+  private static final Map<String,String> CONTACT_CACHE=new HashMap<>();
   WebView w; UpdateManager updateManager; volatile boolean openKartOnStart=false;
   private final BroadcastReceiver bankResolvedReceiver=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent i){if(w!=null)w.postDelayed(()->w.evaluateJavascript("if(typeof refreshNativePending==='function'){refreshNativePending()}",null),150);}};
   public void onCreate(Bundle b){
     super.onCreate(b);
-    if(Build.VERSION.SDK_INT>=23){String[] perms=Build.VERSION.SDK_INT>=33?new String[]{Manifest.permission.RECEIVE_SMS,Manifest.permission.READ_SMS,Manifest.permission.POST_NOTIFICATIONS}:new String[]{Manifest.permission.RECEIVE_SMS,Manifest.permission.READ_SMS};requestPermissions(perms,1);}
+    if(Build.VERSION.SDK_INT>=23){String[] perms=Build.VERSION.SDK_INT>=33?new String[]{Manifest.permission.RECEIVE_SMS,Manifest.permission.READ_SMS,Manifest.permission.READ_CONTACTS,Manifest.permission.POST_NOTIFICATIONS}:new String[]{Manifest.permission.RECEIVE_SMS,Manifest.permission.READ_SMS,Manifest.permission.READ_CONTACTS};requestPermissions(perms,1);}
     openKartOnStart=getIntent()!=null&&getIntent().getBooleanExtra("open_kart",false);updateManager=new UpdateManager(this);w=new WebView(this);WebSettings s=w.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(true);s.setAllowContentAccess(true);s.setCacheMode(WebSettings.LOAD_DEFAULT);
+    w.setWebChromeClient(new WebChromeClient(){
+      @Override public boolean onJsAlert(WebView view,String url,String message,JsResult result){
+        new AlertDialog.Builder(MainActivity.this).setTitle("پیام برنامه").setMessage(message).setPositiveButton("باشه",(d,which)->result.confirm()).setOnCancelListener(d->result.confirm()).show();return true;
+      }
+      @Override public boolean onJsConfirm(WebView view,String url,String message,JsResult result){
+        new AlertDialog.Builder(MainActivity.this).setTitle("تأیید").setMessage(message).setPositiveButton("بله",(d,which)->result.confirm()).setNegativeButton("خیر",(d,which)->result.cancel()).setOnCancelListener(d->result.cancel()).show();return true;
+      }
+      @Override public boolean onJsPrompt(WebView view,String url,String message,String defaultValue,JsPromptResult result){
+        EditText input=new EditText(MainActivity.this);input.setSingleLine(false);input.setText(defaultValue==null?"":defaultValue);input.setSelection(input.getText().length());
+        new AlertDialog.Builder(MainActivity.this).setTitle(message).setView(input).setPositiveButton("ثبت",(d,which)->result.confirm(input.getText().toString())).setNegativeButton("انصراف",(d,which)->result.cancel()).setOnCancelListener(d->result.cancel()).show();return true;
+      }
+    });
     w.setWebViewClient(new WebViewClient(){@Override public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame()&&!updateManager.hasLocalUpdate())w.loadUrl("file:///android_asset/index.html");}});
     w.addJavascriptInterface(new Br(),"Android");setContentView(w);IntentFilter bankFilter=new IntentFilter("ir.personal.sms.BANK_RESOLVED");if(Build.VERSION.SDK_INT>=33)registerReceiver(bankResolvedReceiver,bankFilter,Context.RECEIVER_NOT_EXPORTED);else registerReceiver(bankResolvedReceiver,bankFilter);loadHtml();
     updateManager.checkForUpdates(()->runOnUiThread(()->{loadHtml();Toast.makeText(this,"محتوای جدید برنامه دریافت شد",Toast.LENGTH_SHORT).show();}));
@@ -34,8 +53,12 @@ public class MainActivity extends Activity {
   @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);openKartOnStart=i!=null&&i.getBooleanExtra("open_kart",false);if(w!=null){w.postDelayed(()->w.evaluateJavascript("if(typeof refreshNativePending=== 'function'){refreshNativePending()} if(Android.consumeOpenKart&&Android.consumeOpenKart()&&typeof kart==='function'){kart()}",null),400);}}
   @Override protected void onResume(){super.onResume();if(w!=null)w.postDelayed(()->w.evaluateJavascript("if(typeof refreshNativePending=== 'function'){refreshNativePending()}",null),250);}
   @Override protected void onDestroy(){try{unregisterReceiver(bankResolvedReceiver);}catch(Exception ignored){}super.onDestroy();}
-  public void onBackPressed(){moveTaskToBack(true);}
+  public void onBackPressed(){
+    if(w!=null){w.evaluateJavascript("document.body.classList.contains('message-fullscreen')?'FULLSCREEN':'NORMAL'",value->{if("\"FULLSCREEN\"".equals(value)){w.evaluateJavascript("messageBoxClose()",null);}else{moveTaskToBack(true);}});}
+    else moveTaskToBack(true);
+  }
   class Br {
+    @JavascriptInterface public void exitApp(){runOnUiThread(()->{if(Build.VERSION.SDK_INT>=21)finishAndRemoveTask();else finish();});}
     @JavascriptInterface public boolean consumeOpenKart(){boolean v=openKartOnStart;openKartOnStart=false;return v;}
     @JavascriptInterface public String pending(){return Store.pendingForUser(MainActivity.this,Store.owner(MainActivity.this)).toString();}
     @JavascriptInterface public String getTransactions(){return Store.pendingForUser(MainActivity.this,Store.owner(MainActivity.this)).toString();}
@@ -47,7 +70,29 @@ public class MainActivity extends Activity {
     @JavascriptInterface public String getS3Keys(){return Store.sp(MainActivity.this).getString("s3keys","[]");}
     @JavascriptInterface public void saveS3Keys(String accessKey,String secretKey){try{org.json.JSONArray a=new org.json.JSONArray().put(accessKey).put(secretKey);Store.sp(MainActivity.this).edit().putString("s3keys",a.toString()).apply();}catch(Exception ignored){}}
     @JavascriptInterface public int scan(){int n=0;try(Cursor c=getContentResolver().query(Uri.parse("content://sms/inbox"),new String[]{"address","body","date"},null,null,"date DESC LIMIT 300")){while(c!=null&&c.moveToNext()){if(Store.match(MainActivity.this,c.getString(0))&&Store.add(MainActivity.this,c.getString(0),c.getString(1),c.getLong(2)))n++;}}catch(Exception ignored){}return n;}
-    @JavascriptInterface public String getInbox(){org.json.JSONArray a=new org.json.JSONArray();try(Cursor c=getContentResolver().query(Uri.parse("content://sms/inbox"),new String[]{"_id","address","body","date"},null,null,"date DESC LIMIT 200")){while(c!=null&&c.moveToNext()){org.json.JSONObject o=new org.json.JSONObject();o.put("id",c.getString(0));o.put("address",c.getString(1));o.put("body",c.getString(2));o.put("date",c.getLong(3));a.put(o);}}catch(Exception ignored){}return a.toString();}
+    @JavascriptInterface public String getInbox(){
+      org.json.JSONArray a=new org.json.JSONArray();
+      try(Cursor c=getContentResolver().query(Uri.parse("content://sms"),new String[]{"_id","address","body","date","type","thread_id"},null,null,"date DESC LIMIT 500")){
+        while(c!=null&&c.moveToNext()){
+          int type=c.getInt(4);if(type!=1&&type!=2)continue;
+          String address=c.getString(1);org.json.JSONObject o=new org.json.JSONObject();
+          o.put("id",c.getString(0));o.put("address",address==null?"":address);o.put("body",c.getString(2)==null?"":c.getString(2));o.put("date",c.getLong(3));o.put("type",type);o.put("direction",type==2?"sent":"received");o.put("thread_id",c.getString(5));
+          String name=contactName(address);if(!name.isEmpty())o.put("contactName",name);
+          a.put(o);
+        }
+      }catch(Exception ignored){}
+      return a.toString();
+    }
+    private String contactName(String number){
+      if(number==null||number.trim().isEmpty())return "";
+      if(checkSelfPermission(Manifest.permission.READ_CONTACTS)!=PackageManager.PERMISSION_GRANTED)return "";
+      synchronized(CONTACT_CACHE){if(CONTACT_CACHE.containsKey(number))return CONTACT_CACHE.get(number);}
+      String name="";
+      try(Cursor c=getContentResolver().query(Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI,Uri.encode(number)),new String[]{ContactsContract.PhoneLookup.DISPLAY_NAME},null,null,null)){
+        if(c!=null&&c.moveToFirst())name=c.getString(0)==null?"":c.getString(0);
+      }catch(Exception ignored){}
+      synchronized(CONTACT_CACHE){CONTACT_CACHE.put(number,name);}return name;
+    }
     @JavascriptInterface public int scanInbox(){return scan();}
     @JavascriptInterface public String deleteSms(String id){try{int n=getContentResolver().delete(Uri.parse("content://sms/"+id),null,null);return n>0?"OK":"NO_PERMISSION";}catch(Exception e){return "NO_PERMISSION";}}
     @JavascriptInterface public boolean canDeleteSms(){try{return getPackageName().equals(Telephony.Sms.getDefaultSmsPackage(MainActivity.this));}catch(Exception e){return false;}}
