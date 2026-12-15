@@ -12,8 +12,8 @@ class Store {
   static String senders(Context c){return sp(c).getString("senders","ResalatBank");}
   static String owner(Context c){return sp(c).getString("activeUser","guest");}
   static synchronized void assignLegacyOwner(Context c,String user){for(String key:new String[]{"pending","resolved"}){JSONArray src=arr(c,key),out=new JSONArray();for(int i=0;i<src.length();i++){JSONObject o=src.optJSONObject(i);if(o!=null){if(!o.has("owner"))try{o.put("owner",user);}catch(Exception ignored){}out.put(o);}}put(c,key,out);}}
-  static JSONArray pendingForUser(Context c,String user){JSONArray src=arr(c,"pending"),out=new JSONArray();for(int i=0;i<src.length();i++){JSONObject o=src.optJSONObject(i);if(o!=null&&(user.equals(o.optString("owner","guest"))))out.put(o);}return out;}
-  static synchronized JSONArray takeResolvedForUser(Context c,String user){JSONArray src=arr(c,"resolved"),out=new JSONArray(),keep=new JSONArray();for(int i=0;i<src.length();i++){JSONObject o=src.optJSONObject(i);if(o==null)continue;if(user.equals(o.optString("owner","guest")))out.put(o);else keep.put(o);}put(c,"resolved",keep);return out;}
+  static JSONArray pendingForUser(Context c,String user){migrateLegacyAmounts(c);JSONArray src=arr(c,"pending"),out=new JSONArray();for(int i=0;i<src.length();i++){JSONObject o=src.optJSONObject(i);if(o!=null&&(user.equals(o.optString("owner","guest"))))out.put(o);}return out;}
+  static synchronized JSONArray takeResolvedForUser(Context c,String user){migrateLegacyAmounts(c);JSONArray src=arr(c,"resolved"),out=new JSONArray(),keep=new JSONArray();for(int i=0;i<src.length();i++){JSONObject o=src.optJSONObject(i);if(o==null)continue;if(user.equals(o.optString("owner","guest")))out.put(o);else keep.put(o);}put(c,"resolved",keep);return out;}
   static String norm(String s){return s==null?"":s.toLowerCase().replace(" ","").replace("‌","").trim();}
   static boolean match(Context c,String from){
     if(from==null)return false;
@@ -26,6 +26,22 @@ class Store {
   }
   static JSONArray arr(Context c,String k){try{return new JSONArray(sp(c).getString(k,"[]"));}catch(Exception e){return new JSONArray();}}
   static void put(Context c,String k,JSONArray a){sp(c).edit().putString(k,a.toString()).apply();}
+  // Pending/resolved rows created by older versions may still contain raw rial amounts.
+  // Older code already converted rows whose SMS body explicitly said rial; preserve those
+  // and convert legacy rows without an amount-unit marker exactly once.
+  static synchronized void migrateLegacyAmounts(Context c){
+    for(String key:new String[]{"pending","resolved"}){
+      JSONArray src=arr(c,key);boolean changed=false;
+      for(int i=0;i<src.length();i++){
+        JSONObject o=src.optJSONObject(i);if(o==null||o.has("amountUnit"))continue;
+        long amt=o.optLong("amt",0);String body=o.optString("body","");
+        boolean oldExplicitRial=Pattern.compile("ریال|ريال|rial",Pattern.CASE_INSENSITIVE).matcher(body).find();
+        if(amt>0&&!oldExplicitRial){try{o.put("amt",Math.max(1,Math.round(amt/10.0)));}catch(Exception ignored){}}
+        try{o.put("amountUnit","toman");changed=true;}catch(Exception ignored){}
+      }
+      if(changed)put(c,key,src);
+    }
+  }
   static synchronized void done(Context c,String id){
     JSONArray a=arr(c,"pending"),n=new JSONArray();
     for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);if(o!=null&&!id.equals(o.optString("id")))n.put(o);}
@@ -51,10 +67,11 @@ class Store {
     if(amt<=0){Matcher m=Pattern.compile("(?:مبلغ|amount)[^\\d]{0,30}([\\d][\\d,٬]{2,})",Pattern.CASE_INSENSITIVE).matcher(text);boolean found=m.find();if(!found){m=Pattern.compile("(?:برداشت|واریز|واریزی)[^\\d]{0,20}([\\d][\\d,٬]{2,})",Pattern.CASE_INSENSITIVE).matcher(text);found=m.find();}if(found)amt=num(m.group(1));}
     if(!exp&&!inc){Matcher m=Pattern.compile("(?m)^\\s*([+-])\\s*([\\d,٬]+)\\s*$").matcher(text);if(m.find()){exp=m.group(1).equals("-");inc=!exp;amt=num(m.group(2));}}
     if(amt<=0||(!exp&&!inc))return false;
-    if(Pattern.compile("ریال|ريال|rial",Pattern.CASE_INSENSITIVE).matcher(text).find())amt=Math.max(1,Math.round(amt/10.0));
+    // All bank SMS amounts handled by this app are in rial, even when the SMS omits the currency label.
+    amt=Math.max(1,Math.round(amt/10.0));
     Matcher d=Pattern.compile("(\\d{2}/\\d{2})[_\\s]+(\\d{2}:\\d{2})").matcher(text);String dt=d.find()?d.group(1)+" "+d.group(2):"";
     String id=Integer.toHexString((sender+"|"+text).hashCode())+"_"+ts;
     for(String k:new String[]{"pending","seen","resolved"}){JSONArray a=arr(c,k);for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);if(o!=null&&id.equals(o.optString("id")))return false;if(id.equals(a.optString(i)))return false;}}
-    try{JSONObject o=new JSONObject().put("id",id).put("amt",amt).put("bal",-1).put("dt",dt).put("ts",ts).put("type",exp?"exp":"inc").put("sender",sender==null?"":sender).put("body",body).put("owner",owner(c));JSONArray p=arr(c,"pending");p.put(o);put(c,"pending",p);return true;}catch(Exception e){return false;}
+    try{JSONObject o=new JSONObject().put("id",id).put("amt",amt).put("amountUnit","toman").put("bal",-1).put("dt",dt).put("ts",ts).put("type",exp?"exp":"inc").put("sender",sender==null?"":sender).put("body",body).put("owner",owner(c));JSONArray p=arr(c,"pending");p.put(o);put(c,"pending",p);return true;}catch(Exception e){return false;}
   }
 }
