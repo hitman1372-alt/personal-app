@@ -10,6 +10,7 @@ import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.content.*;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
@@ -55,7 +56,7 @@ public class MainActivity extends Activity {
   @Override protected void onResume(){super.onResume();if(w!=null)w.postDelayed(()->w.evaluateJavascript("if(typeof refreshNativePending=== 'function'){refreshNativePending()} if(typeof processIncomingSmsForRules==='function'){processIncomingSmsForRules()}",null),700);}
   @Override protected void onDestroy(){try{unregisterReceiver(bankResolvedReceiver);}catch(Exception ignored){}super.onDestroy();}
   public void onBackPressed(){
-    if(w!=null){w.evaluateJavascript("document.body.classList.contains('message-fullscreen')?'FULLSCREEN':'NORMAL'",value->{if("\"FULLSCREEN\"".equals(value)){w.evaluateJavascript("messageBoxClose()",null);}else{moveTaskToBack(true);}});}
+    if(w!=null){w.evaluateJavascript("document.body.classList.contains('message-fullscreen')?'MESSAGES':(document.body.classList.contains('notes-fullscreen')?'NOTES':'NORMAL')",value->{if("\"MESSAGES\"".equals(value)){w.evaluateJavascript("messageBoxClose()",null);}else if("\"NOTES\"".equals(value)){w.evaluateJavascript("notesClose()",null);}else{moveTaskToBack(true);}});}
     else moveTaskToBack(true);
   }
   class Br {
@@ -105,5 +106,15 @@ public class MainActivity extends Activity {
     @JavascriptInterface public void openNotificationSettings(){try{Intent i=new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName());startActivity(i);}catch(Exception e){startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));}}
     @JavascriptInterface public boolean canNotify(){NotificationManager n=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);return Build.VERSION.SDK_INT<24||n.areNotificationsEnabled();}
     @JavascriptInterface public String channelStatus(){if(Build.VERSION.SDK_INT<26)return "OK";NotificationManager n=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);NotificationChannel c=n.getNotificationChannel("bank_transactions");return c==null?"OK":(c.getImportance()==NotificationManager.IMPORTANCE_NONE?"SILENT":"OK");}
+
+    @JavascriptInterface public boolean hasNotificationListenerAccess(){return NotificationCaptureService.hasAccess(MainActivity.this);}
+    @JavascriptInterface public void openNotificationListenerSettings(){try{startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));}catch(Exception e){startActivity(new Intent(Settings.ACTION_SETTINGS));}}
+    @JavascriptInterface public boolean getNotificationControlEnabled(){return getSharedPreferences("notification_control",MODE_PRIVATE).getBoolean("enabled",false);}
+    @JavascriptInterface public void setNotificationControlEnabled(boolean enabled){getSharedPreferences("notification_control",MODE_PRIVATE).edit().putBoolean("enabled",enabled).apply();}
+    @JavascriptInterface public void setNotificationAppAllowed(String pkg,boolean allowed){if(pkg==null||pkg.isEmpty())return;java.util.Set<String> s=new java.util.HashSet<>(getSharedPreferences("notification_control",MODE_PRIVATE).getStringSet("allowed_packages",java.util.Collections.emptySet()));if(allowed)s.add(pkg);else s.remove(pkg);getSharedPreferences("notification_control",MODE_PRIVATE).edit().putStringSet("allowed_packages",s).apply();}
+    @JavascriptInterface public String getNotificationApps(){org.json.JSONArray a=new org.json.JSONArray();try{Intent q=new Intent(Intent.ACTION_MAIN,null);q.addCategory(Intent.CATEGORY_LAUNCHER);java.util.List<ResolveInfo> list=getPackageManager().queryIntentActivities(q,0);java.util.Set<String> allowed=getSharedPreferences("notification_control",MODE_PRIVATE).getStringSet("allowed_packages",java.util.Collections.emptySet());java.util.Set<String> seen=new java.util.HashSet<>();for(ResolveInfo ri:list){if(ri.activityInfo==null)continue;String pkg=ri.activityInfo.packageName;if(pkg.equals(getPackageName())||!seen.add(pkg))continue;String label=String.valueOf(ri.loadLabel(getPackageManager()));a.put(new org.json.JSONObject().put("package",pkg).put("label",label).put("allowed",allowed.contains(pkg)));}}catch(Exception ignored){}return a.toString();}
+    @JavascriptInterface public String getCapturedNotifications(){return getSharedPreferences("notification_control",MODE_PRIVATE).getString("captured","[]");}
+    @JavascriptInterface public void dismissCapturedNotification(String id){NotificationCaptureService.dismissCaptured(MainActivity.this,id);}
+    @JavascriptInterface public void openNotificationApp(String pkg){try{if(pkg==null||pkg.isEmpty())return;Intent i=getPackageManager().getLaunchIntentForPackage(pkg);if(i!=null){i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(i);}}catch(Exception ignored){}}
   }
 }
