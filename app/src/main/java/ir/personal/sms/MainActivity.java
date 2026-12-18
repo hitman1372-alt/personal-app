@@ -44,14 +44,28 @@ public class MainActivity extends Activity {
         if(fileChooserCallback!=null)fileChooserCallback.onReceiveValue(null);
         fileChooserCallback=callback;
         try{
-          Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);
-          pick.addCategory(Intent.CATEGORY_OPENABLE);
-          pick.setType("*/*");
-          pick.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/*","application/pdf","text/plain","text/markdown","text/csv","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/rtf","application/vnd.oasis.opendocument.text"});
-          pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
-          pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-          startActivityForResult(pick,FILE_CHOOSER_REQUEST);return true;
-        }catch(Exception e){fileChooserCallback=null;callback.onReceiveValue(null);Toast.makeText(MainActivity.this,"باز کردن انتخاب‌گر فایل ممکن نیست",Toast.LENGTH_SHORT).show();return false;}
+          Intent pick;
+          try {
+            pick=params.createIntent();
+          } catch(Exception ignored) {
+            pick=null;
+          }
+          if(pick==null){
+            pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            pick.addCategory(Intent.CATEGORY_OPENABLE);
+            pick.setType("*/*");
+            pick.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/*","application/pdf","text/plain","text/markdown","text/csv","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/rtf","application/vnd.oasis.opendocument.text"});
+            pick.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+          }
+          if(params.getMode()==FileChooserParams.MODE_OPEN_MULTIPLE)pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
+          pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+          startActivityForResult(pick,FILE_CHOOSER_REQUEST);
+          return true;
+        }catch(Exception e){
+          if(fileChooserCallback!=null){fileChooserCallback.onReceiveValue(null);fileChooserCallback=null;}
+          Toast.makeText(MainActivity.this,"انتخاب‌گر فایل باز نشد: "+(e.getMessage()==null?"خطای اندروید":e.getMessage()),Toast.LENGTH_LONG).show();
+          return true;
+        }
       }
       @Override public boolean onJsAlert(WebView view,String url,String message,JsResult result){
         new AlertDialog.Builder(MainActivity.this).setTitle("پیام برنامه").setMessage(message).setPositiveButton("باشه",(d,which)->result.confirm()).setOnCancelListener(d->result.confirm()).show();return true;
