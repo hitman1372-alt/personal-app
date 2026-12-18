@@ -34,7 +34,7 @@ public class MainActivity extends Activity {
   private static final int FILE_CHOOSER_REQUEST=5012;
   private ValueCallback<Uri[]> fileChooserCallback;
   WebView w; UpdateManager updateManager; volatile boolean openKartOnStart=false;
-  private final BroadcastReceiver bankResolvedReceiver=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent i){if(w!=null)w.postDelayed(()->w.evaluateJavascript("if(typeof refreshNativePending==='function'){refreshNativePending()}",null),150);}};
+  private final BroadcastReceiver bankResolvedReceiver=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent i){if(w!=null)w.postDelayed(()->w.evaluateJavascript("if(typeof refreshNativeResolved==='function'){refreshNativeResolved()} if(typeof refreshNativePending==='function'){refreshNativePending()}",null),150);}};
   public void onCreate(Bundle b){
     super.onCreate(b);
     if(Build.VERSION.SDK_INT>=23){String[] perms=Build.VERSION.SDK_INT>=33?new String[]{Manifest.permission.RECEIVE_SMS,Manifest.permission.READ_SMS,Manifest.permission.READ_CONTACTS,Manifest.permission.POST_NOTIFICATIONS}:new String[]{Manifest.permission.RECEIVE_SMS,Manifest.permission.READ_SMS,Manifest.permission.READ_CONTACTS};requestPermissions(perms,1);}
@@ -44,8 +44,10 @@ public class MainActivity extends Activity {
         if(fileChooserCallback!=null)fileChooserCallback.onReceiveValue(null);
         fileChooserCallback=callback;
         try{
-          Intent pick=params.createIntent();
+          Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);
           pick.addCategory(Intent.CATEGORY_OPENABLE);
+          pick.setType("*/*");
+          pick.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/*","application/pdf","text/plain","text/markdown","text/csv","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/rtf","application/vnd.oasis.opendocument.text"});
           pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
           pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
           startActivityForResult(pick,FILE_CHOOSER_REQUEST);return true;
@@ -81,7 +83,7 @@ public class MainActivity extends Activity {
   }
   @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){super.onRequestPermissionsResult(requestCode,permissions,grantResults);if(requestCode==42||requestCode==1){boolean contactsGranted=Build.VERSION.SDK_INT<23||checkSelfPermission(Manifest.permission.READ_CONTACTS)==PackageManager.PERMISSION_GRANTED;if(contactsGranted){synchronized(CONTACT_CACHE){CONTACT_CACHE.clear();}if(requestCode==42)Toast.makeText(this,"دسترسی مخاطبین فعال شد",Toast.LENGTH_SHORT).show();if(w!=null)w.postDelayed(()->w.evaluateJavascript("if(typeof renderMessageBox==='function')renderMessageBox()",null),250);}else if(requestCode==42){Toast.makeText(this,"مجوز مخاطبین داده نشد؛ برای نمایش نام‌ها باید اجازه دهید",Toast.LENGTH_LONG).show();}}}
   @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);openKartOnStart=i!=null&&i.getBooleanExtra("open_kart",false);if(w!=null){w.postDelayed(()->w.evaluateJavascript("if(typeof refreshNativePending=== 'function'){refreshNativePending()} if(Android.consumeOpenKart&&Android.consumeOpenKart()&&typeof kart==='function'){kart()}",null),400);}}
-  @Override protected void onResume(){super.onResume();if(w!=null)w.postDelayed(()->w.evaluateJavascript("if(typeof refreshNativePending=== 'function'){refreshNativePending()} if(typeof processIncomingSmsForRules==='function'){processIncomingSmsForRules()}",null),700);}
+  @Override protected void onResume(){super.onResume();if(w!=null)w.postDelayed(()->w.evaluateJavascript("if(typeof refreshNativeResolved==='function'){refreshNativeResolved()} if(typeof refreshNativePending=== 'function'){refreshNativePending()} if(typeof processIncomingSmsForRules==='function'){processIncomingSmsForRules()}",null),700);}
   @Override protected void onDestroy(){try{unregisterReceiver(bankResolvedReceiver);}catch(Exception ignored){}super.onDestroy();}
   public void onBackPressed(){
     if(w!=null){w.evaluateJavascript("document.body.classList.contains('message-fullscreen')?'MESSAGES':(document.body.classList.contains('notes-fullscreen')?'NOTES':'NORMAL')",value->{if("\"MESSAGES\"".equals(value)){w.evaluateJavascript("messageBoxClose()",null);}else if("\"NOTES\"".equals(value)){w.evaluateJavascript("notesClose()",null);}else{moveTaskToBack(true);}});}
