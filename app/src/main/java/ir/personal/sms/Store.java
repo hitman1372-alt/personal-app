@@ -26,6 +26,12 @@ class Store {
   }
   static JSONArray arr(Context c,String k){try{return new JSONArray(sp(c).getString(k,"[]"));}catch(Exception e){return new JSONArray();}}
   static void put(Context c,String k,JSONArray a){sp(c).edit().putString(k,a.toString()).apply();}
+  static long rawAmountFromBody(String body){
+    String text=ascii(body==null?"":body);
+    String[] patterns={"(?:مبلغ(?:\\s*تراکنش)?|amount)[^\\d]{0,35}([\\d][\\d,٬.]{2,})","(?:برداشت|واریز|واریزی|خرید|پرداخت|withdraw|deposit|debit|credit)[^\\d]{0,30}([\\d][\\d,٬.]{2,})"};
+    for(String rx:patterns){Matcher m=Pattern.compile(rx,Pattern.CASE_INSENSITIVE).matcher(text);if(m.find()){long n=num(m.group(1).replace(".",""));if(n>0)return n;}}
+    return 0;
+  }
   // Pending/resolved rows created by older versions may still contain raw rial amounts.
   // Older code already converted rows whose SMS body explicitly said rial; preserve those
   // and convert legacy rows without an amount-unit marker exactly once.
@@ -36,7 +42,11 @@ class Store {
         JSONObject o=src.optJSONObject(i);if(o==null||o.has("amountUnit"))continue;
         long amt=o.optLong("amt",0);String body=o.optString("body","");
         boolean oldExplicitRial=Pattern.compile("ریال|ريال|rial",Pattern.CASE_INSENSITIVE).matcher(body).find();
-        if(amt>0&&!oldExplicitRial){try{o.put("amt",Math.max(1,Math.round(amt/10.0)));}catch(Exception ignored){}}
+        if(amt>0){
+          boolean needsConversion=!oldExplicitRial;
+          if(oldExplicitRial){long raw=rawAmountFromBody(body);needsConversion=raw>0&&Math.abs(amt-raw)<=Math.max(1,raw/1000);}
+          if(needsConversion)try{o.put("amt",Math.max(1,Math.round(amt/10.0)));}catch(Exception ignored){}
+        }
         try{o.put("amountUnit","toman");changed=true;}catch(Exception ignored){}
       }
       if(changed)put(c,key,src);
@@ -55,19 +65,21 @@ class Store {
   }
   static synchronized JSONArray takeResolved(Context c){JSONArray a=arr(c,"resolved");put(c,"resolved",new JSONArray());return a;}
   static String ascii(String s){if(s==null)return "";StringBuilder b=new StringBuilder();for(char ch:s.toCharArray()){if(ch>='۰'&&ch<='۹')b.append((char)('0'+ch-'۰'));else if(ch>='٠'&&ch<='٩')b.append((char)('0'+ch-'٠'));else b.append(ch);}return b.toString();}
-  static long num(String s){try{return Long.parseLong(ascii(s).replace(",","").replace("٬","").replace(" ","").trim());}catch(Exception e){return 0;}}
+  static long num(String s){try{return Long.parseLong(ascii(s).replace(",","").replace("،","").replace("٬","").replace(" ","").trim());}catch(Exception e){return 0;}}
   static synchronized boolean add(Context c,String sender,String body,long ts){
     if(body==null)return false;
     String text=ascii(body);
     boolean exp=Pattern.compile("برداشت|خرید|withdraw|debit|purchase",Pattern.CASE_INSENSITIVE).matcher(text).find();
     boolean inc=Pattern.compile("واریز|واریزی|دریافت|deposit|credit",Pattern.CASE_INSENSITIVE).matcher(text).find();
-    Matcher signed=Pattern.compile("(?m)^\\s*([+-])\\s*([\\d,٬]+)\\s*$").matcher(text);
+    Matcher signed=Pattern.compile("(?m)^\\s*([+-])\\s*([\\d,٬.]+)\\s*$").matcher(text);
     long amt=0;
-    if(signed.find()){exp=signed.group(1).equals("-");inc=!exp;amt=num(signed.group(2));}
-    if(amt<=0){Matcher m=Pattern.compile("(?:مبلغ|amount)[^\\d]{0,30}([\\d][\\d,٬]{2,})",Pattern.CASE_INSENSITIVE).matcher(text);boolean found=m.find();if(!found){m=Pattern.compile("(?:برداشت|واریز|واریزی)[^\\d]{0,20}([\\d][\\d,٬]{2,})",Pattern.CASE_INSENSITIVE).matcher(text);found=m.find();}if(found)amt=num(m.group(1));}
-    if(!exp&&!inc){Matcher m=Pattern.compile("(?m)^\\s*([+-])\\s*([\\d,٬]+)\\s*$").matcher(text);if(m.find()){exp=m.group(1).equals("-");inc=!exp;amt=num(m.group(2));}}
+    if(signed.find()){exp=signed.group(1).equals("-");inc=!exp;amt=num(signed.group(2).replace(".",""));}
+    if(amt<=0){
+      String[] patterns={"(?:مبلغ(?:\\s*تراکنش)?|amount)[^\\d]{0,35}([\\d][\\d,٬.]{2,})","(?:برداشت|واریز|واریزی|خرید|پرداخت|withdraw|deposit|debit|credit)[^\\d]{0,30}([\\d][\\d,٬.]{2,})"};
+      for(String rx:patterns){Matcher m=Pattern.compile(rx,Pattern.CASE_INSENSITIVE).matcher(text);if(m.find()){amt=num(m.group(1).replace(".",""));if(amt>0)break;}}
+    }
     if(amt<=0||(!exp&&!inc))return false;
-    // All bank SMS amounts handled by this app are in rial, even when the SMS omits the currency label.
+    // All amounts arriving through the configured bank-SMS receiver are rial.
     amt=Math.max(1,Math.round(amt/10.0));
     Matcher d=Pattern.compile("(\\d{2}/\\d{2})[_\\s]+(\\d{2}:\\d{2})").matcher(text);String dt=d.find()?d.group(1)+" "+d.group(2):"";
     String id=Integer.toHexString((sender+"|"+text).hashCode())+"_"+ts;

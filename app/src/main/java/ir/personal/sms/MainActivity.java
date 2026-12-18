@@ -22,12 +22,17 @@ import android.provider.Telephony;
 import android.webkit.*;
 import android.widget.Toast;
 import android.widget.EditText;
+import androidx.core.content.FileProvider;
+import android.content.ClipData;
+import android.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
 import java.io.*;
 
 public class MainActivity extends Activity {
   private static final Map<String,String> CONTACT_CACHE=new HashMap<>();
+  private static final int FILE_CHOOSER_REQUEST=5012;
+  private ValueCallback<Uri[]> fileChooserCallback;
   WebView w; UpdateManager updateManager; volatile boolean openKartOnStart=false;
   private final BroadcastReceiver bankResolvedReceiver=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent i){if(w!=null)w.postDelayed(()->w.evaluateJavascript("if(typeof refreshNativePending==='function'){refreshNativePending()}",null),150);}};
   public void onCreate(Bundle b){
@@ -35,6 +40,15 @@ public class MainActivity extends Activity {
     if(Build.VERSION.SDK_INT>=23){String[] perms=Build.VERSION.SDK_INT>=33?new String[]{Manifest.permission.RECEIVE_SMS,Manifest.permission.READ_SMS,Manifest.permission.READ_CONTACTS,Manifest.permission.POST_NOTIFICATIONS}:new String[]{Manifest.permission.RECEIVE_SMS,Manifest.permission.READ_SMS,Manifest.permission.READ_CONTACTS};requestPermissions(perms,1);}
     openKartOnStart=getIntent()!=null&&getIntent().getBooleanExtra("open_kart",false);updateManager=new UpdateManager(this);w=new WebView(this);WebSettings s=w.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(true);s.setAllowContentAccess(true);s.setCacheMode(WebSettings.LOAD_DEFAULT);
     w.setWebChromeClient(new WebChromeClient(){
+      @Override public boolean onShowFileChooser(WebView webView,ValueCallback<Uri[]> callback,FileChooserParams params){
+        if(fileChooserCallback!=null)fileChooserCallback.onReceiveValue(null);
+        fileChooserCallback=callback;
+        try{
+          Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("*/*");
+          pick.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/*","application/pdf","text/plain","text/markdown","text/csv","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/rtf","application/vnd.oasis.opendocument.text"});
+          pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);startActivityForResult(pick,FILE_CHOOSER_REQUEST);return true;
+        }catch(Exception e){fileChooserCallback=null;callback.onReceiveValue(null);Toast.makeText(MainActivity.this,"باز کردن انتخاب‌گر فایل ممکن نیست",Toast.LENGTH_SHORT).show();return false;}
+      }
       @Override public boolean onJsAlert(WebView view,String url,String message,JsResult result){
         new AlertDialog.Builder(MainActivity.this).setTitle("پیام برنامه").setMessage(message).setPositiveButton("باشه",(d,which)->result.confirm()).setOnCancelListener(d->result.confirm()).show();return true;
       }
@@ -51,6 +65,18 @@ public class MainActivity extends Activity {
     updateManager.checkForUpdates(()->runOnUiThread(()->{loadHtml();Toast.makeText(this,"محتوای جدید برنامه دریافت شد",Toast.LENGTH_SHORT).show();}));
   }
   private void loadHtml(){if(updateManager.hasLocalUpdate())w.loadUrl("file://"+updateManager.getHtmlFile().getAbsolutePath());else w.loadUrl("file:///android_asset/index.html");}
+  @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
+    super.onActivityResult(requestCode,resultCode,data);
+    if(requestCode==FILE_CHOOSER_REQUEST&&fileChooserCallback!=null){
+      Uri[] result=null;
+      if(resultCode==RESULT_OK&&data!=null){
+        if(data.getClipData()!=null){int count=data.getClipData().getItemCount();result=new Uri[count];for(int i=0;i<count;i++)result[i]=data.getClipData().getItemAt(i).getUri();}
+        else if(data.getData()!=null)result=new Uri[]{data.getData()};
+      }
+      if(result!=null){for(Uri uri:result){try{getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}}}
+      fileChooserCallback.onReceiveValue(result);fileChooserCallback=null;
+    }
+  }
   @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){super.onRequestPermissionsResult(requestCode,permissions,grantResults);if(requestCode==42||requestCode==1){boolean contactsGranted=Build.VERSION.SDK_INT<23||checkSelfPermission(Manifest.permission.READ_CONTACTS)==PackageManager.PERMISSION_GRANTED;if(contactsGranted){synchronized(CONTACT_CACHE){CONTACT_CACHE.clear();}if(requestCode==42)Toast.makeText(this,"دسترسی مخاطبین فعال شد",Toast.LENGTH_SHORT).show();if(w!=null)w.postDelayed(()->w.evaluateJavascript("if(typeof renderMessageBox==='function')renderMessageBox()",null),250);}else if(requestCode==42){Toast.makeText(this,"مجوز مخاطبین داده نشد؛ برای نمایش نام‌ها باید اجازه دهید",Toast.LENGTH_LONG).show();}}}
   @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);openKartOnStart=i!=null&&i.getBooleanExtra("open_kart",false);if(w!=null){w.postDelayed(()->w.evaluateJavascript("if(typeof refreshNativePending=== 'function'){refreshNativePending()} if(Android.consumeOpenKart&&Android.consumeOpenKart()&&typeof kart==='function'){kart()}",null),400);}}
   @Override protected void onResume(){super.onResume();if(w!=null)w.postDelayed(()->w.evaluateJavascript("if(typeof refreshNativePending=== 'function'){refreshNativePending()} if(typeof processIncomingSmsForRules==='function'){processIncomingSmsForRules()}",null),700);}
@@ -99,7 +125,10 @@ public class MainActivity extends Activity {
     @JavascriptInterface public String deleteSms(String id){try{int n=getContentResolver().delete(Uri.parse("content://sms/"+id),null,null);return n>0?"OK":"NO_PERMISSION";}catch(Exception e){return "NO_PERMISSION";}}
     @JavascriptInterface public boolean canDeleteSms(){try{return getPackageName().equals(Telephony.Sms.getDefaultSmsPackage(MainActivity.this));}catch(Exception e){return false;}}
     @JavascriptInterface public void requestContactsPermission(){runOnUiThread(()->{if(Build.VERSION.SDK_INT>=23&&checkSelfPermission(Manifest.permission.READ_CONTACTS)!=PackageManager.PERMISSION_GRANTED){if(Build.VERSION.SDK_INT>=23&&!shouldShowRequestPermissionRationale(Manifest.permission.READ_CONTACTS)){requestPermissions(new String[]{Manifest.permission.READ_CONTACTS},42);}else{requestPermissions(new String[]{Manifest.permission.READ_CONTACTS},42);}}else{synchronized(CONTACT_CACHE){CONTACT_CACHE.clear();}if(w!=null)w.evaluateJavascript("if(typeof renderMessageBox==='function')renderMessageBox()",null);}});} 
-    @JavascriptInterface public void shareText(String title,String text){runOnUiThread(()->{try{Intent send=new Intent(Intent.ACTION_SEND);send.setType("text/plain");send.putExtra(Intent.EXTRA_SUBJECT,title==null?"یادداشت":title);send.putExtra(Intent.EXTRA_TEXT,text==null?"":text);startActivity(Intent.createChooser(send,"اشتراک‌گذاری یادداشت"));}catch(Exception e){Toast.makeText(MainActivity.this,"برنامه‌ای برای اشتراک‌گذاری پیدا نشد",Toast.LENGTH_SHORT).show();}});}
+    @JavascriptInterface public void shareText(String title,String text){runOnUiThread(()->{try{Intent send=new Intent(Intent.ACTION_SEND);send.setType("text/plain");send.putExtra(Intent.EXTRA_SUBJECT,title==null?"یادداشت":title);send.putExtra(Intent.EXTRA_TEXT,text==null?"":text);startActivity(Intent.createChooser(send,"اشتراک‌گذاری"));}catch(Exception e){Toast.makeText(MainActivity.this,"باز کردن پنجره اشتراک‌گذاری ممکن نشد",Toast.LENGTH_SHORT).show();}});}
+    @JavascriptInterface public void shareFiles(String json){runOnUiThread(()->{java.util.ArrayList<Uri> uris=new java.util.ArrayList<>();java.util.ArrayList<String> types=new java.util.ArrayList<>();try{org.json.JSONArray files=new org.json.JSONArray(json==null?"[]":json);if(files.length()==0)throw new Exception("هیچ فایلی انتخاب نشده است");if(files.length()>20)throw new Exception("حداکثر ۲۰ فایل را هم‌زمان انتخاب کنید");File dir=new File(getCacheDir(),"shared_files");if(!dir.exists()&&!dir.mkdirs())throw new Exception("ساخت پوشه موقت ناموفق بود");long total=0;for(int n=0;n<files.length();n++){org.json.JSONObject item=files.getJSONObject(n);String name=item.optString("name","file-"+(n+1));String mime=item.optString("type","application/octet-stream");String data=item.optString("data","");if(data.length()==0)throw new Exception("محتوای فایل «"+name+"» خالی است");byte[] bytes=Base64.decode(data,Base64.DEFAULT);total+=bytes.length;if(total>30L*1024L*1024L)throw new Exception("حجم مجموع فایل‌ها نباید بیشتر از ۳۰ مگابایت باشد");String safe=name.replaceAll("[^\\p{L}\\p{N}._-]","_");if(safe.isEmpty())safe="file-"+(n+1);File out=new File(dir,System.currentTimeMillis()+"_"+n+"_"+safe);try(FileOutputStream fos=new FileOutputStream(out)){fos.write(bytes);fos.flush();}Uri uri=FileProvider.getUriForFile(MainActivity.this,getPackageName()+".fileprovider",out);uris.add(uri);types.add(mime);}
+        Intent send;if(uris.size()==1){send=new Intent(Intent.ACTION_SEND);send.setType(types.get(0));send.putExtra(Intent.EXTRA_STREAM,uris.get(0));send.setClipData(ClipData.newUri(getContentResolver(),"فایل",uris.get(0)));}else{send=new Intent(Intent.ACTION_SEND_MULTIPLE);String common=types.get(0);for(String t:types)if(!common.equals(t)){common="*/*";break;}send.setType(common);send.putParcelableArrayListExtra(Intent.EXTRA_STREAM,uris);ClipData clip=ClipData.newUri(getContentResolver(),"فایل‌ها",uris.get(0));for(int i=1;i<uris.size();i++)clip.addItem(new ClipData.Item(uris.get(i)));send.setClipData(clip);}send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(Intent.createChooser(send,uris.size()==1?"اشتراک‌گذاری فایل":"اشتراک‌گذاری فایل‌ها"));
+      }catch(Exception e){String msg=e.getMessage()==null?"آماده‌سازی فایل برای اشتراک‌گذاری ناموفق بود":e.getMessage();Toast.makeText(MainActivity.this,msg,Toast.LENGTH_LONG).show();}});}
     @JavascriptInterface public void openSmsComposer(String number,String body){try{Intent intent=new Intent(Intent.ACTION_SENDTO,Uri.fromParts("smsto",number==null?"":number,null));intent.putExtra("sms_body",body==null?"":body);intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(intent);}catch(Exception e){runOnUiThread(()->Toast.makeText(MainActivity.this,"برنامه ارسال پیامک در دسترس نیست",Toast.LENGTH_SHORT).show());}}
     @JavascriptInterface public void scheduleReminder(String id,String title,String body,long when){try{Intent i=new Intent(MainActivity.this,ReminderReceiver.class).putExtra("title",title).putExtra("body",body).putExtra("id",id);PendingIntent pi=PendingIntent.getBroadcast(MainActivity.this,id.hashCode(),i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);AlarmManager am=(AlarmManager)getSystemService(ALARM_SERVICE);if(am!=null)am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,when,pi);}catch(Exception ignored){}}
     @JavascriptInterface public String testNotification(){try{SmsReceiver.test(MainActivity.this);return "OK";}catch(Exception e){return e.getMessage()==null?"ERROR":e.getMessage();}}
