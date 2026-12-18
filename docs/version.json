@@ -1,8 +1,8 @@
 {
-  "versionCode": 1038,
-  "versionName": "1.10.38",
-  "description": "تبدیل مبلغ پیامک بانکی، یادداشت‌ها، فایل‌های شخصی و اشتراک‌گذاری اندروید",
-  "releaseDate": "2026-12-17",
+  "versionCode": 1039,
+  "versionName": "1.10.39",
+  "description": "تغییرات جدید برنامه مدیریت فردی",
+  "releaseDate": "2026-12-18",
   "htmlUrl": "https://hitman1372-alt.github.io/personal-app/app.html",
   "changelog": "اشتراک‌گذاری واقعی یادداشت‌ها و فایل‌ها با پنجره اشتراک‌گذاری اندروید؛ انتخاب و ارسال هم‌زمان چند فایل."
 }
