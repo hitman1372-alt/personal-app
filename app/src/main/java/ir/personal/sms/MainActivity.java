@@ -17,6 +17,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.provider.ContactsContract;
+import android.provider.OpenableColumns;
 import android.text.InputType;
 import android.provider.Telephony;
 import android.webkit.*;
@@ -32,6 +33,7 @@ import java.io.*;
 public class MainActivity extends Activity {
   private static final Map<String,String> CONTACT_CACHE=new HashMap<>();
   private static final int FILE_CHOOSER_REQUEST=5012;
+  private static final int PERSONAL_PICKER_REQUEST=5013;
   private ValueCallback<Uri[]> fileChooserCallback;
   private static boolean CONTACT_CACHE_LOADED=false;
   private static String normalizePhoneForLookup(String value){if(value==null)return "";String d=value.replaceAll("[^0-9]","");if(d.startsWith("0098"))d="0"+d.substring(4);else if(d.startsWith("98")&&d.length()>10)d="0"+d.substring(2);return d.length()>10?d.substring(d.length()-10):d;}
@@ -88,6 +90,27 @@ public class MainActivity extends Activity {
       if(result!=null){for(Uri uri:result){try{getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}}}
       fileChooserCallback.onReceiveValue(result);fileChooserCallback=null;
     }
+    if(requestCode==PERSONAL_PICKER_REQUEST){
+      if(resultCode!=RESULT_OK||data==null){deliverPersonalPickerResult(new org.json.JSONArray());return;}
+      java.util.ArrayList<Uri> picked=new java.util.ArrayList<>();
+      if(data.getClipData()!=null){for(int i=0;i<data.getClipData().getItemCount();i++)picked.add(data.getClipData().getItemAt(i).getUri());}
+      else if(data.getData()!=null)picked.add(data.getData());
+      org.json.JSONArray files=new org.json.JSONArray();
+      for(Uri uri:picked){
+        try{
+          String name="file",mime=getContentResolver().getType(uri);long size=-1;
+          try(Cursor c=getContentResolver().query(uri,new String[]{OpenableColumns.DISPLAY_NAME,OpenableColumns.SIZE},null,null,null)){if(c!=null&&c.moveToFirst()){int ni=c.getColumnIndex(OpenableColumns.DISPLAY_NAME),si=c.getColumnIndex(OpenableColumns.SIZE);if(ni>=0&&c.getString(ni)!=null)name=c.getString(ni);if(si>=0)size=c.getLong(si);}}
+          if(size>10L*1024L*1024L)throw new Exception("حجم فایل «"+name+"» بیشتر از ۱۰ مگابایت است");
+          ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buffer=new byte[8192];int n;try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new Exception("خواندن فایل ممکن نشد");while((n=in.read(buffer))>0){if(out.size()+n>10L*1024L*1024L)throw new Exception("حجم فایل بیشتر از ۱۰ مگابایت است");out.write(buffer,0,n);}}
+          org.json.JSONObject item=new org.json.JSONObject();item.put("name",name);item.put("type",mime==null?"application/octet-stream":mime);item.put("data",Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP));files.put(item);
+        }catch(Exception e){android.util.Log.e("PersonalFilePicker","خواندن فایل ناموفق بود",e);}
+      }
+      deliverPersonalPickerResult(files);
+    }
+  }
+  private void deliverPersonalPickerResult(org.json.JSONArray files){
+    if(w==null)return;String payload=org.json.JSONObject.quote(files.toString());
+    w.post(()->w.evaluateJavascript("if(typeof onNativePersonalFilesPicked==='function'){onNativePersonalFilesPicked("+payload+")}",null));
   }
   @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){super.onRequestPermissionsResult(requestCode,permissions,grantResults);if(requestCode==42||requestCode==1){boolean contactsGranted=Build.VERSION.SDK_INT<23||checkSelfPermission(Manifest.permission.READ_CONTACTS)==PackageManager.PERMISSION_GRANTED;if(contactsGranted){synchronized(CONTACT_CACHE){CONTACT_CACHE.clear();CONTACT_CACHE_LOADED=false;}if(requestCode==42)Toast.makeText(this,"دسترسی مخاطبین فعال شد",Toast.LENGTH_SHORT).show();if(w!=null)w.postDelayed(()->w.evaluateJavascript("if(typeof refreshMessageBoxFromDevice==='function')refreshMessageBoxFromDevice();else if(typeof renderMessageBox==='function')renderMessageBox()",null),250);}else if(requestCode==42){Toast.makeText(this,"مجوز مخاطبین داده نشد؛ برای نمایش نام‌ها باید اجازه دهید",Toast.LENGTH_LONG).show();}}}
   @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);openKartOnStart=i!=null&&i.getBooleanExtra("open_kart",false);if(w!=null){w.postDelayed(()->w.evaluateJavascript("if(typeof refreshNativePending=== 'function'){refreshNativePending()} if(Android.consumeOpenKart&&Android.consumeOpenKart()&&typeof kart==='function'){kart()}",null),400);}}
@@ -144,6 +167,9 @@ public class MainActivity extends Activity {
     @JavascriptInterface public String deleteSms(String id){try{int n=getContentResolver().delete(Uri.parse("content://sms/"+id),null,null);return n>0?"OK":"NO_PERMISSION";}catch(Exception e){return "NO_PERMISSION";}}
     @JavascriptInterface public boolean canDeleteSms(){try{return getPackageName().equals(Telephony.Sms.getDefaultSmsPackage(MainActivity.this));}catch(Exception e){return false;}}
     @JavascriptInterface public void requestContactsPermission(){runOnUiThread(()->{if(Build.VERSION.SDK_INT>=23&&checkSelfPermission(Manifest.permission.READ_CONTACTS)!=PackageManager.PERMISSION_GRANTED){if(Build.VERSION.SDK_INT>=23&&!shouldShowRequestPermissionRationale(Manifest.permission.READ_CONTACTS)){requestPermissions(new String[]{Manifest.permission.READ_CONTACTS},42);}else{requestPermissions(new String[]{Manifest.permission.READ_CONTACTS},42);}}else{synchronized(CONTACT_CACHE){CONTACT_CACHE.clear();CONTACT_CACHE_LOADED=false;}if(w!=null)w.evaluateJavascript("if(typeof refreshMessageBoxFromDevice==='function')refreshMessageBoxFromDevice();else if(typeof renderMessageBox==='function')renderMessageBox()",null);}});} 
+    @JavascriptInterface public boolean openPersonalFilePicker(){
+      try{runOnUiThread(()->{try{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("*/*");pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);startActivityForResult(pick,PERSONAL_PICKER_REQUEST);}catch(Exception e){String msg=e.getMessage()==null?"انتخاب‌گر فایل باز نشد":e.getMessage();if(w!=null)w.evaluateJavascript("if(typeof personalFilePickerError==='function'){personalFilePickerError("+org.json.JSONObject.quote(msg)+")}",null);}});return true;}catch(Exception e){return false;}
+    }
     @JavascriptInterface public boolean shareText(String title,String text){try{runOnUiThread(()->{try{Intent send=new Intent(Intent.ACTION_SEND);send.setType("text/plain");send.putExtra(Intent.EXTRA_SUBJECT,title==null?"یادداشت":title);send.putExtra(Intent.EXTRA_TEXT,text==null?"":text);Intent chooser=Intent.createChooser(send,"اشتراک‌گذاری یادداشت");chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(chooser);}catch(Exception e){Toast.makeText(MainActivity.this,"باز کردن پنجره اشتراک‌گذاری ممکن نشد: "+e.getMessage(),Toast.LENGTH_LONG).show();}});return true;}catch(Exception e){return false;}}
     @JavascriptInterface public void shareFiles(String json){runOnUiThread(()->{java.util.ArrayList<Uri> uris=new java.util.ArrayList<>();java.util.ArrayList<String> types=new java.util.ArrayList<>();try{org.json.JSONArray files=new org.json.JSONArray(json==null?"[]":json);if(files.length()==0)throw new Exception("هیچ فایلی انتخاب نشده است");if(files.length()>20)throw new Exception("حداکثر ۲۰ فایل را هم‌زمان انتخاب کنید");File dir=new File(getCacheDir(),"shared_files");if(!dir.exists()&&!dir.mkdirs())throw new Exception("ساخت پوشه موقت ناموفق بود");long total=0;for(int n=0;n<files.length();n++){org.json.JSONObject item=files.getJSONObject(n);String name=item.optString("name","file-"+(n+1));String mime=item.optString("type","application/octet-stream");String data=item.optString("data","");if(data.length()==0)throw new Exception("محتوای فایل «"+name+"» خالی است");byte[] bytes=Base64.decode(data,Base64.DEFAULT);total+=bytes.length;if(total>30L*1024L*1024L)throw new Exception("حجم مجموع فایل‌ها نباید بیشتر از ۳۰ مگابایت باشد");String safe=name.replaceAll("[^\\p{L}\\p{N}._-]","_");if(safe.isEmpty())safe="file-"+(n+1);File out=new File(dir,System.currentTimeMillis()+"_"+n+"_"+safe);try(FileOutputStream fos=new FileOutputStream(out)){fos.write(bytes);fos.flush();}Uri uri=FileProvider.getUriForFile(MainActivity.this,getPackageName()+".fileprovider",out);uris.add(uri);types.add(mime);}
         Intent send;if(uris.size()==1){send=new Intent(Intent.ACTION_SEND);send.setType(types.get(0));send.putExtra(Intent.EXTRA_STREAM,uris.get(0));send.setClipData(ClipData.newUri(getContentResolver(),"فایل",uris.get(0)));}else{send=new Intent(Intent.ACTION_SEND_MULTIPLE);String common=types.get(0);for(String t:types)if(!common.equals(t)){common="*/*";break;}send.setType(common);send.putParcelableArrayListExtra(Intent.EXTRA_STREAM,uris);ClipData clip=ClipData.newUri(getContentResolver(),"فایل‌ها",uris.get(0));for(int i=1;i<uris.size();i++)clip.addItem(new ClipData.Item(uris.get(i)));send.setClipData(clip);}send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(Intent.createChooser(send,uris.size()==1?"اشتراک‌گذاری فایل":"اشتراک‌گذاری فایل‌ها"));
