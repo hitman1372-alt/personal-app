@@ -33,8 +33,8 @@ public class MainActivity extends Activity {
   private static final Map<String,String> CONTACT_CACHE=new HashMap<>();
   private static final int FILE_CHOOSER_REQUEST=5012;
   private ValueCallback<Uri[]> fileChooserCallback;
-  WebView w; UpdateManager updateManager; volatile boolean openKartOnStart=false;
-  private final BroadcastReceiver bankResolvedReceiver=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent i){if(w!=null)w.postDelayed(()->w.evaluateJavascript("if(typeof refreshNativeResolved==='function'){refreshNativeResolved()} if(typeof refreshNativePending==='function'){refreshNativePending()}",null),150);}};
+  WebView w; UpdateManager updateManager; volatile boolean openKartOnStart=false; volatile boolean activityResumed=false;
+  private final BroadcastReceiver bankResolvedReceiver=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent i){if(activityResumed&&w!=null)w.postDelayed(()->w.evaluateJavascript("if(typeof refreshNativeResolved==='function'){refreshNativeResolved()} if(typeof refreshNativePending==='function'){refreshNativePending()}",null),150);}};
   public void onCreate(Bundle b){
     super.onCreate(b);
     if(Build.VERSION.SDK_INT>=23){String[] perms=Build.VERSION.SDK_INT>=33?new String[]{Manifest.permission.RECEIVE_SMS,Manifest.permission.READ_SMS,Manifest.permission.READ_CONTACTS,Manifest.permission.POST_NOTIFICATIONS}:new String[]{Manifest.permission.RECEIVE_SMS,Manifest.permission.READ_SMS,Manifest.permission.READ_CONTACTS};requestPermissions(perms,1);}
@@ -88,7 +88,8 @@ public class MainActivity extends Activity {
   }
   @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){super.onRequestPermissionsResult(requestCode,permissions,grantResults);if(requestCode==42||requestCode==1){boolean contactsGranted=Build.VERSION.SDK_INT<23||checkSelfPermission(Manifest.permission.READ_CONTACTS)==PackageManager.PERMISSION_GRANTED;if(contactsGranted){synchronized(CONTACT_CACHE){CONTACT_CACHE.clear();}if(requestCode==42)Toast.makeText(this,"دسترسی مخاطبین فعال شد",Toast.LENGTH_SHORT).show();if(w!=null)w.postDelayed(()->w.evaluateJavascript("if(typeof renderMessageBox==='function')renderMessageBox()",null),250);}else if(requestCode==42){Toast.makeText(this,"مجوز مخاطبین داده نشد؛ برای نمایش نام‌ها باید اجازه دهید",Toast.LENGTH_LONG).show();}}}
   @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);openKartOnStart=i!=null&&i.getBooleanExtra("open_kart",false);if(w!=null){w.postDelayed(()->w.evaluateJavascript("if(typeof refreshNativePending=== 'function'){refreshNativePending()} if(Android.consumeOpenKart&&Android.consumeOpenKart()&&typeof kart==='function'){kart()}",null),400);}}
-  @Override protected void onResume(){super.onResume();if(w!=null)w.postDelayed(()->w.evaluateJavascript("if(typeof refreshNativeResolved==='function'){refreshNativeResolved()} if(typeof refreshNativePending=== 'function'){refreshNativePending()} if(typeof processIncomingSmsForRules==='function'){processIncomingSmsForRules()}",null),700);}
+  @Override protected void onResume(){super.onResume();activityResumed=true;if(w!=null)w.postDelayed(()->w.evaluateJavascript("if(typeof refreshNativeResolved==='function'){refreshNativeResolved()} if(typeof refreshNativePending=== 'function'){refreshNativePending()} if(typeof processIncomingSmsForRules==='function'){processIncomingSmsForRules()}",null),700);}
+  @Override protected void onPause(){activityResumed=false;super.onPause();}
   @Override protected void onDestroy(){try{unregisterReceiver(bankResolvedReceiver);}catch(Exception ignored){}super.onDestroy();}
   public void onBackPressed(){
     if(w!=null){w.evaluateJavascript("document.body.classList.contains('message-fullscreen')?'MESSAGES':(document.body.classList.contains('notes-fullscreen')?'NOTES':'NORMAL')",value->{if("\"MESSAGES\"".equals(value)){w.evaluateJavascript("messageBoxClose()",null);}else if("\"NOTES\"".equals(value)){w.evaluateJavascript("notesClose()",null);}else{moveTaskToBack(true);}});}
@@ -100,6 +101,8 @@ public class MainActivity extends Activity {
     @JavascriptInterface public String pending(){return Store.pendingForUser(MainActivity.this,Store.owner(MainActivity.this)).toString();}
     @JavascriptInterface public String getTransactions(){return Store.pendingForUser(MainActivity.this,Store.owner(MainActivity.this)).toString();}
     @JavascriptInterface public String takeResolved(){return Store.takeResolvedForUser(MainActivity.this,Store.owner(MainActivity.this)).toString();}
+    @JavascriptInterface public String getResolved(){return Store.resolvedForUser(MainActivity.this,Store.owner(MainActivity.this)).toString();}
+    @JavascriptInterface public void ackResolved(String ids){Store.ackResolvedForUser(MainActivity.this,Store.owner(MainActivity.this),ids);}
     @JavascriptInterface public void done(String id){Store.done(MainActivity.this,id);}
     @JavascriptInterface public String senders(){return Store.senders(MainActivity.this);}
     @JavascriptInterface public void setSenders(String v){Store.sp(MainActivity.this).edit().putString("senders",v==null?"":v).putString("activeUser","guest").apply();}
