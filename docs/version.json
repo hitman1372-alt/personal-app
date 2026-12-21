@@ -1,8 +1,8 @@
 {
   "versionCode": 1049,
   "versionName": "1.10.49",
-  "description": "اصلاح یادگیری دسته‌بندی پیامک، جلوگیری از بازگشت کارتابل، پاسخ با گزارش واقعی ارسال و بهبود رابط گفت‌وگو",
-  "releaseDate": "2026-12-20",
+  "description": "تغییرات جدید برنامه مدیریت فردی",
+  "releaseDate": "2026-12-21",
   "htmlUrl": "https://hitman1372-alt.github.io/personal-app/app.html",
   "changelog": [
     {
