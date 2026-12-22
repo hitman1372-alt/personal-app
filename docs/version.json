@@ -1,7 +1,7 @@
 {
-  "versionCode": 1052,
-  "versionName": "1.10.52",
-  "description": "رفع خطای کامپایل ارسال پیامک در کلاس داخلی Bridge با استفاده از Context صحیح MainActivity",
+  "versionCode": 1051,
+  "versionName": "1.10.51",
+  "description": "تغییرات جدید برنامه مدیریت فردی",
   "releaseDate": "2026-12-22",
   "htmlUrl": "https://hitman1372-alt.github.io/personal-app/app.html",
   "changelog": [
