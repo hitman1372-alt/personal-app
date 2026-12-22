@@ -20,9 +20,15 @@ class Store {
   static boolean match(Context c,String from){
     if(from==null)return false;
     String src=norm(from);
+    String srcDigits=ascii(src).replaceAll("[^0-9]","");
     for(String raw:senders(c).split("[,،;؛\\n]+")){
       String token=norm(raw);
-      if(!token.isEmpty()&&src.contains(token))return true;
+      if(token.isEmpty())continue;
+      String tokenDigits=ascii(token).replaceAll("[^0-9]","");
+      // Match configured sender IDs exactly. Avoid short substring matches such as
+      // "bank", "fund" or a few digits classifying unrelated personal/advertising SMS.
+      if(src.equals(token))return true;
+      if(tokenDigits.length()>=6 && srcDigits.length()>=6 && srcDigits.equals(tokenDigits))return true;
     }
     return false;
   }
@@ -71,8 +77,10 @@ class Store {
   static synchronized boolean add(Context c,String sender,String body,long ts){
     if(body==null)return false;
     String text=ascii(body);
-    boolean exp=Pattern.compile("برداشت|خرید|withdraw|debit|purchase",Pattern.CASE_INSENSITIVE).matcher(text).find();
-    boolean inc=Pattern.compile("واریز|واریزی|دریافت|deposit|credit",Pattern.CASE_INSENSITIVE).matcher(text).find();
+    // Only explicit financial transaction language may create a pending item.
+    // Generic words such as "دریافت" are common in ads and personal messages.
+    boolean exp=Pattern.compile("برداشت|خرید|پرداخت|کسر\\s+از\\s+حساب|withdraw|debit|purchase",Pattern.CASE_INSENSITIVE).matcher(text).find();
+    boolean inc=Pattern.compile("واریز|واریزی|بستانکار|deposit|credit",Pattern.CASE_INSENSITIVE).matcher(text).find();
     Matcher signed=Pattern.compile("(?m)^\\s*([+-])\\s*([\\d,٬.]+)\\s*$").matcher(text);
     long amt=0;
     if(signed.find()){exp=signed.group(1).equals("-");inc=!exp;amt=num(signed.group(2).replace(".",""));}

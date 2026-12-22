@@ -15,9 +15,11 @@ public class SmsReceiver extends BroadcastReceiver {
     for(Map.Entry<String,StringBuilder> e:by.entrySet())if(Store.match(c,e.getKey())){
       String body=e.getValue().toString();long stamp=ms[0].getTimestampMillis();String unique=Integer.toHexString((e.getKey()+"|"+body+"|"+stamp).hashCode());
       if(!claimNotification(c,unique))continue;
+      // Never notify for a sender-only match. A notification is reserved for a
+      // confirmed financial transaction that Store.add successfully parsed.
       if(Store.add(c,e.getKey(),body,stamp)){
         org.json.JSONArray rows=Store.arr(c,"pending");String id=rows.length()>0?rows.optJSONObject(rows.length()-1).optString("id"):unique;notifyUser(c,body,e.getKey(),id);
-      }else notifyMessage(c,body,e.getKey(),unique);
+      }
     }
   }
   private static boolean claimNotification(Context c,String id){
