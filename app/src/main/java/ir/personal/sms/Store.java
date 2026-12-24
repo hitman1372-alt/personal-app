@@ -21,6 +21,11 @@ class Store {
     if(from==null)return false;
     String src=norm(from);
     String srcDigits=ascii(src).replaceAll("[^0-9]","");
+    // Keep the known Resalat sender labels enabled even when a profile refresh
+    // temporarily replaces the user's configured sender list with an empty list.
+    for(String raw:new String[]{"ResalatBank","Resalat","بانک رسالت"}){
+      if(src.equals(norm(raw)))return true;
+    }
     for(String raw:senders(c).split("[,،;؛\\n]+")){
       String token=norm(raw);
       if(token.isEmpty())continue;
