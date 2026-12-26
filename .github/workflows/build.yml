@@ -28,10 +28,20 @@ jobs:
       # Cache the Gradle debug signing key so release APKs remain signed with
       # the same key across normal runs of this repository.
       - name: Restore stable Android debug signing key
+        id: signing_key_cache
         uses: actions/cache@v4
         with:
           path: ~/.android/debug.keystore
           key: personal-app-debug-signing-key-v1
+
+      # Never publish an APK signed by a newly generated key after the first
+      # successful release. Such an APK cannot update an installation signed
+      # with the previous key. Pull requests are excluded from this guard.
+      - name: Refuse to rotate the existing APK signing key
+        if: github.event_name != 'pull_request' && github.run_number > 1 && steps.signing_key_cache.outputs.cache-hit != 'true'
+        run: |
+          echo "::error::The previously used signing key was not restored. No APK will be published, to avoid breaking in-place updates. Restore the original signing key cache or configure a permanent release keystore before continuing."
+          exit 1
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -103,6 +113,11 @@ jobs:
           APK=$(find app/build/outputs/apk/release -name '*.apk' -print -quit)
           test -n "$APK"
           $ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner verify --verbose "$APK"
+          $ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner verify --print-certs "$APK" | tee /tmp/apk-certificate.txt
+          echo "### APK identity and signing certificate" >> "$GITHUB_STEP_SUMMARY"
+          echo "- applicationId: ir.personal.sms" >> "$GITHUB_STEP_SUMMARY"
+          echo "- versionCode/versionName: $(grep -E 'versionCode|versionName' app/build.gradle | tr '\n' ' ')" >> "$GITHUB_STEP_SUMMARY"
+          grep -E 'Signer #1 certificate SHA-256 digest:' /tmp/apk-certificate.txt >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
