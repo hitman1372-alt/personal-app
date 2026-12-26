@@ -188,6 +188,9 @@ public class MainActivity extends Activity {
     @JavascriptInterface public boolean canNotify(){NotificationManager n=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);return Build.VERSION.SDK_INT<24||n.areNotificationsEnabled();}
     @JavascriptInterface public String channelStatus(){if(Build.VERSION.SDK_INT<26)return "OK";NotificationManager n=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);NotificationChannel c=n.getNotificationChannel("bank_transactions");return c==null?"OK":(c.getImportance()==NotificationManager.IMPORTANCE_NONE?"SILENT":"OK");}
 
+    @JavascriptInterface public boolean isBluBankInstalled(){try{getPackageManager().getPackageInfo("com.samanpr.blu",0);return true;}catch(Exception e){return false;}}
+    @JavascriptInterface public boolean getBluBankCaptureEnabled(){return getSharedPreferences("notification_control",MODE_PRIVATE).getBoolean("blu_capture_enabled",false);}
+    @JavascriptInterface public void setBluBankCaptureEnabled(boolean enabled){getSharedPreferences("notification_control",MODE_PRIVATE).edit().putBoolean("blu_capture_enabled",enabled).apply();}
     @JavascriptInterface public boolean hasNotificationListenerAccess(){return NotificationCaptureService.hasAccess(MainActivity.this);}
     @JavascriptInterface public void openNotificationListenerSettings(){try{startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));}catch(Exception e){startActivity(new Intent(Settings.ACTION_SETTINGS));}}
     @JavascriptInterface public boolean getNotificationControlEnabled(){return getSharedPreferences("notification_control",MODE_PRIVATE).getBoolean("enabled",false);}

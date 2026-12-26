@@ -20,12 +20,41 @@ public class NotificationCaptureService extends NotificationListenerService {
   }
   @Override public void onNotificationPosted(StatusBarNotification sbn){
     if(sbn==null||sbn.getPackageName()==null||sbn.getPackageName().equals(getPackageName()))return;
-    // This optional listener must never swallow notifications from arbitrary apps.
-    // Only inspect the current default SMS app; all other app notifications remain untouched.
+    String packageName=sbn.getPackageName();
+    android.content.SharedPreferences p=getSharedPreferences(PREF,MODE_PRIVATE);
+    // Bluebank is handled separately from SMS filtering. Its original Android
+    // notification is deliberately left visible in the notification shade.
+    if("com.samanpr.blu".equals(packageName)){
+      if(!p.getBoolean("blu_capture_enabled",false))return;
+      try{
+        Notification n=sbn.getNotification();if(n==null)return;
+        CharSequence title=n.extras==null?null:n.extras.getCharSequence(Notification.EXTRA_TITLE);
+        CharSequence text=n.extras==null?null:n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT);
+        if(TextUtils.isEmpty(text)&&n.extras!=null)text=n.extras.getCharSequence(Notification.EXTRA_TEXT);
+        CharSequence sub=n.extras==null?null:n.extras.getCharSequence(Notification.EXTRA_SUB_TEXT);
+        String body=(title==null?"":title.toString())+"\n"+(text==null?"":text.toString())+(sub==null?"":"\n"+sub.toString());
+        long posted=sbn.getPostTime();
+        String label="بلوبانک";
+        String id=sbn.getKey()==null?(packageName+"-"+posted):sbn.getKey();
+        synchronized(NotificationCaptureService.class){
+          JSONArray processed;try{processed=new JSONArray(p.getString("blu_processed_keys","[]"));}catch(Exception e){processed=new JSONArray();}
+          boolean alreadyProcessed=false;for(int i=0;i<processed.length();i++)if(id.equals(processed.optString(i)))alreadyProcessed=true;
+          if(!alreadyProcessed){
+            // Store only once per Android notification key, even if the app reposts or updates it.
+            boolean stored=Store.add(this,"بلوبانک",body,posted);
+            if(stored){JSONArray nextProcessed=new JSONArray();nextProcessed.put(id);for(int i=0;i<processed.length()&&i<999;i++)nextProcessed.put(processed.get(i));p.edit().putString("blu_processed_keys",nextProcessed.toString()).apply();}
+          }
+          JSONArray old;try{old=new JSONArray(p.getString("captured","[]"));}catch(Exception e){old=new JSONArray();}
+          boolean exists=false;for(int i=0;i<old.length();i++){JSONObject item=old.optJSONObject(i);if(item!=null&&id.equals(item.optString("id")))exists=true;}
+          if(!exists){JSONArray next=new JSONArray();next.put(new JSONObject().put("id",id).put("package",packageName).put("app",label).put("title",title==null?"بلوبانک":title.toString()).put("text",text==null?(sub==null?"":sub.toString()):text.toString()).put("time",posted));for(int i=0;i<old.length()&&i<199;i++)next.put(old.get(i));p.edit().putString("captured",next.toString()).apply();}
+        }
+      }catch(Exception e){Log.w("NotificationCapture","Could not capture Bluebank notification",e);}
+      return;
+    }
+    // Existing SMS filtering remains limited to the current default SMS app.
     String defaultSmsPackage=null;
     try{defaultSmsPackage=Telephony.Sms.getDefaultSmsPackage(this);}catch(Exception ignored){}
-    if(defaultSmsPackage==null||!defaultSmsPackage.equals(sbn.getPackageName()))return;
-    android.content.SharedPreferences p=getSharedPreferences(PREF,MODE_PRIVATE);
+    if(defaultSmsPackage==null||!defaultSmsPackage.equals(packageName))return;
     if(!p.getBoolean("enabled",false))return;
     try{
       Notification n=sbn.getNotification();if(n==null)return;

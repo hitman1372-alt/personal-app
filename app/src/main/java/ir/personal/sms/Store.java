@@ -41,7 +41,7 @@ class Store {
   static void put(Context c,String k,JSONArray a){sp(c).edit().putString(k,a.toString()).apply();}
   static long rawAmountFromBody(String body){
     String text=ascii(body==null?"":body);
-    String[] patterns={"(?:مبلغ(?:\\s*تراکنش)?|amount)[^\\d]{0,35}([\\d][\\d,٬.]{2,})","(?:برداشت|واریز|واریزی|خرید|پرداخت|withdraw|deposit|debit|credit)[^\\d]{0,30}([\\d][\\d,٬.]{2,})"};
+    String[] patterns={"(?:مبلغ(?:\\s*تراکنش)?|amount)[^\\d]{0,35}([\\d][\\d,٬.]{2,})","(?:برداشت|واریز|واریزی|خرید|پرداخت|withdraw|deposit|debit|credit)[^\\d]{0,100}?([\\d][\\d,٬.]{2,})"};
     for(String rx:patterns){Matcher m=Pattern.compile(rx,Pattern.CASE_INSENSITIVE).matcher(text);if(m.find()){long n=num(m.group(1).replace(".",""));if(n>0)return n;}}
     return 0;
   }
@@ -90,7 +90,7 @@ class Store {
     long amt=0;
     if(signed.find()){exp=signed.group(1).equals("-");inc=!exp;amt=num(signed.group(2).replace(".",""));}
     if(amt<=0){
-      String[] patterns={"(?:مبلغ(?:\\s*تراکنش)?|amount)[^\\d]{0,35}([\\d][\\d,٬.]{2,})","(?:برداشت|واریز|واریزی|خرید|پرداخت|withdraw|deposit|debit|credit)[^\\d]{0,30}([\\d][\\d,٬.]{2,})"};
+      String[] patterns={"(?:مبلغ(?:\\s*تراکنش)?|amount)[^\\d]{0,35}([\\d][\\d,٬.]{2,})","(?:برداشت|واریز|واریزی|خرید|پرداخت|withdraw|deposit|debit|credit)[^\\d]{0,100}?([\\d][\\d,٬.]{2,})"};
       for(String rx:patterns){Matcher m=Pattern.compile(rx,Pattern.CASE_INSENSITIVE).matcher(text);if(m.find()){amt=num(m.group(1).replace(".",""));if(amt>0)break;}}
     }
     if(amt<=0||(!exp&&!inc))return false;
