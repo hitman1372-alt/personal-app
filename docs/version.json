@@ -1,8 +1,8 @@
 {
-  "versionCode": 1055,
-  "versionName": "1.10.55",
+  "versionCode": 1053,
+  "versionName": "1.10.53",
   "description": "تغییرات جدید برنامه مدیریت فردی",
-  "releaseDate": "2026-12-24",
+  "releaseDate": "2026-12-26",
   "htmlUrl": "https://hitman1372-alt.github.io/personal-app/app.html",
   "changelog": [
     "بازطراحی پنل پیامک بانکی و مدیریت بانک‌ها و سرشماره‌ها",
