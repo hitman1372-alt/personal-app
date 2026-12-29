@@ -42,7 +42,12 @@ public class NotificationCaptureService extends NotificationListenerService {
           if(!alreadyProcessed){
             // Store only once per Android notification key, even if the app reposts or updates it.
             boolean stored=Store.add(this,"بلوبانک",body,posted);
-            if(stored){JSONArray nextProcessed=new JSONArray();nextProcessed.put(id);for(int i=0;i<processed.length()&&i<999;i++)nextProcessed.put(processed.get(i));p.edit().putString("blu_processed_keys",nextProcessed.toString()).apply();}
+            if(stored){
+              JSONArray rows=Store.pendingForUser(this,Store.owner(this));
+              JSONObject tx=rows.optJSONObject(rows.length()-1);
+              if(tx!=null)SmsReceiver.notifyUser(this,body,"بلوبانک",tx.optString("id"));
+              JSONArray nextProcessed=new JSONArray();nextProcessed.put(id);for(int i=0;i<processed.length()&&i<999;i++)nextProcessed.put(processed.get(i));p.edit().putString("blu_processed_keys",nextProcessed.toString()).apply();
+            }
           }
           JSONArray old;try{old=new JSONArray(p.getString("captured","[]"));}catch(Exception e){old=new JSONArray();}
           boolean exists=false;for(int i=0;i<old.length();i++){JSONObject item=old.optJSONObject(i);if(item!=null&&id.equals(item.optString("id")))exists=true;}

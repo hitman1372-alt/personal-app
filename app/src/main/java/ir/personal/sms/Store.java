@@ -26,6 +26,7 @@ class Store {
     for(String raw:new String[]{"ResalatBank","Resalat","بانک رسالت"}){
       if(src.equals(norm(raw)))return true;
     }
+    if(src.contains("resalat")||src.contains(norm("رسالت")))return true;
     for(String raw:senders(c).split("[,،;؛\\n]+")){
       String token=norm(raw);
       if(token.isEmpty())continue;
@@ -65,16 +66,20 @@ class Store {
       if(changed)put(c,key,src);
     }
   }
+  static synchronized void rememberSeenEvent(Context c,JSONObject event){
+    if(event==null)return;
+    try{JSONArray old=arr(c,"seenEvents"),next=new JSONArray();next.put(new JSONObject().put("sender",event.optString("sender","")).put("body",event.optString("body","")).put("ts",event.optLong("ts",0)).put("owner",event.optString("owner","guest")));for(int i=0;i<old.length()&&i<499;i++)next.put(old.get(i));put(c,"seenEvents",next);}catch(Exception ignored){}
+  }
   static synchronized void done(Context c,String id){
     JSONArray a=arr(c,"pending"),n=new JSONArray();
-    for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);if(o!=null&&!id.equals(o.optString("id")))n.put(o);}
+    for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);if(o!=null&&id.equals(o.optString("id")))rememberSeenEvent(c,o);else if(o!=null)n.put(o);}
     put(c,"pending",n);JSONArray seen=arr(c,"seen");seen.put(id);put(c,"seen",seen);
   }
   static synchronized void resolve(Context c,String id,String decision,String note){
     JSONArray pending=arr(c,"pending"),resolved=arr(c,"resolved"),keep=new JSONArray();JSONObject found=null;
     for(int i=0;i<pending.length();i++){JSONObject o=pending.optJSONObject(i);if(o!=null&&id.equals(o.optString("id")))found=o;else if(o!=null)keep.put(o);}
     put(c,"pending",keep);
-    if(found!=null){try{JSONArray seen=arr(c,"seen");seen.put(id);put(c,"seen",seen);found.put("decision",decision).put("note",note==null?"":note).put("resolvedAt",System.currentTimeMillis());resolved.put(found);put(c,"resolved",resolved);}catch(Exception ignored){}}
+    if(found!=null){try{rememberSeenEvent(c,found);JSONArray seen=arr(c,"seen");seen.put(id);put(c,"seen",seen);found.put("decision",decision).put("note",note==null?"":note).put("resolvedAt",System.currentTimeMillis());resolved.put(found);put(c,"resolved",resolved);}catch(Exception ignored){}}
   }
   static synchronized JSONArray takeResolved(Context c){JSONArray a=arr(c,"resolved");put(c,"resolved",new JSONArray());return a;}
   static String ascii(String s){if(s==null)return "";StringBuilder b=new StringBuilder();for(char ch:s.toCharArray()){if(ch>='۰'&&ch<='۹')b.append((char)('0'+ch-'۰'));else if(ch>='٠'&&ch<='٩')b.append((char)('0'+ch-'٠'));else b.append(ch);}return b.toString();}
@@ -97,6 +102,20 @@ class Store {
     // All amounts arriving through the configured bank-SMS receiver are rial.
     amt=Math.max(1,Math.round(amt/10.0));
     Matcher d=Pattern.compile("(\\d{2}/\\d{2})[_\\s]+(\\d{2}:\\d{2})").matcher(text);String dt=d.find()?d.group(1)+" "+d.group(2):"";
+    // Deduplicate the same bank event arriving through SMS broadcast, inbox scan,
+    // and a bank-app notification. Their timestamps can differ by a few seconds.
+    String normalizedBody=text.toLowerCase().replaceAll("\\s+","").trim();
+    String normalizedSender=norm(sender);
+    for(String k:new String[]{"pending","resolved","seenEvents"}){
+      JSONArray rows=arr(c,k);
+      for(int i=0;i<rows.length();i++){
+        JSONObject old=rows.optJSONObject(i);if(old==null)continue;
+        String oldBody=ascii(old.optString("body","")).toLowerCase().replaceAll("\\s+","").trim();
+        String oldSender=norm(old.optString("sender",""));
+        long oldTs=old.optLong("ts",0);
+        if(normalizedBody.equals(oldBody)&&normalizedSender.equals(oldSender)&&oldTs>0&&Math.abs(oldTs-ts)<=120000L)return false;
+      }
+    }
     String id=Integer.toHexString((sender+"|"+text).hashCode())+"_"+ts;
     for(String k:new String[]{"pending","seen","resolved"}){JSONArray a=arr(c,k);for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);if(o!=null&&id.equals(o.optString("id")))return false;if(id.equals(a.optString(i)))return false;}}
     try{JSONObject o=new JSONObject().put("id",id).put("amt",amt).put("amountUnit","toman").put("bal",-1).put("dt",dt).put("ts",ts).put("type",exp?"exp":"inc").put("sender",sender==null?"":sender).put("body",body).put("owner",owner(c));JSONArray p=arr(c,"pending");p.put(o);put(c,"pending",p);return true;}catch(Exception e){return false;}
