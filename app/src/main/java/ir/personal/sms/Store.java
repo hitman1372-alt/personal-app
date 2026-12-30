@@ -12,7 +12,9 @@ class Store {
   static String senders(Context c){return sp(c).getString("senders","ResalatBank");}
   static String owner(Context c){return sp(c).getString("activeUser","guest");}
   static synchronized void assignLegacyOwner(Context c,String user){for(String key:new String[]{"pending","resolved"}){JSONArray src=arr(c,key),out=new JSONArray();for(int i=0;i<src.length();i++){JSONObject o=src.optJSONObject(i);if(o!=null){if(!o.has("owner"))try{o.put("owner",user);}catch(Exception ignored){}out.put(o);}}put(c,key,out);}}
-  static JSONArray pendingForUser(Context c,String user){migrateLegacyAmounts(c);JSONArray src=arr(c,"pending"),out=new JSONArray();for(int i=0;i<src.length();i++){JSONObject o=src.optJSONObject(i);if(o!=null&&(user.equals(o.optString("owner","guest"))))out.put(o);}return out;}
+  static boolean isMarketingBody(String body){String t=ascii(body==null?"":body).toLowerCase();return Pattern.compile("تخفیف|کد\\s*تخفیف|فروشگاه|قیمت|پیشنهاد\\s*ویژه|خرید\\s*اول\\s*ماه|خرید\\s*آنلاین|لینک\\s*خرید|تماس\\s*با|ارسال\\s*عدد|جشنواره|قرعه\\s*کشی|شارژ\\s*هدیه|فروش\\s*ویژه|اسنپ|snapp|xgo\\.ir|https?://",Pattern.CASE_INSENSITIVE).matcher(t).find();}
+  static boolean isValidPending(JSONObject o){if(o==null)return false;String body=o.optString("body",o.optString("description",""));if(body.trim().isEmpty()||isMarketingBody(body))return false;String t=ascii(body);boolean action=Pattern.compile("برداشت|واریز|واریزی|بستانکار|بدهکار|خرید\\s+(?:با\\s+)?کارت|پرداخت\\s+از\\s+حساب|کسر\\s*از\\s*حساب|انتقال\\s*وجه|تراکنش\\s*(?:موفق|ناموفق)|withdraw|deposit|credit|debit",Pattern.CASE_INSENSITIVE).matcher(t).find();boolean signed=Pattern.compile("(?m)^\\s*[+-]\\s*[0-9][0-9,٬.]{2,}").matcher(t).find();boolean balance=Pattern.compile("مانده\\s*[:：]?\\s*[0-9]").matcher(t).find();boolean amount=Pattern.compile("(?:مبلغ|برداشت|واریز|واریزی|amount)[^0-9]{0,55}[0-9][0-9,٬.]{2,}",Pattern.CASE_INSENSITIVE).matcher(t).find()||signed;String type=o.optString("type",o.optString("decision",""));return amount&&(action||(signed&&balance))&&(type.isEmpty()||type.equals("inc")||type.equals("exp")||type.equals("income")||type.equals("expense")||type.equals("e")||type.equals("i"));}
+  static synchronized JSONArray pendingForUser(Context c,String user){migrateLegacyAmounts(c);JSONArray src=arr(c,"pending"),out=new JSONArray(),keep=new JSONArray();boolean changed=false;for(int i=0;i<src.length();i++){JSONObject o=src.optJSONObject(i);if(o==null)continue;if(!isValidPending(o)){changed=true;continue;}keep.put(o);if(user.equals(o.optString("owner","guest")))out.put(o);}if(changed)put(c,"pending",keep);return out;}
   static synchronized JSONArray resolvedForUser(Context c,String user){migrateLegacyAmounts(c);JSONArray src=arr(c,"resolved"),out=new JSONArray();for(int i=0;i<src.length();i++){JSONObject o=src.optJSONObject(i);if(o!=null&&user.equals(o.optString("owner","guest")))out.put(o);}return out;}
   static synchronized void ackResolvedForUser(Context c,String user,String idsJson){java.util.HashSet<String> ids=new java.util.HashSet<>();try{JSONArray a=new JSONArray(idsJson==null?"[]":idsJson);for(int i=0;i<a.length();i++)ids.add(a.optString(i));}catch(Exception ignored){}if(ids.isEmpty())return;JSONArray src=arr(c,"resolved"),keep=new JSONArray();for(int i=0;i<src.length();i++){JSONObject o=src.optJSONObject(i);if(o==null)continue;if(!(user.equals(o.optString("owner","guest"))&&ids.contains(o.optString("id"))))keep.put(o);}put(c,"resolved",keep);}
   static synchronized JSONArray takeResolvedForUser(Context c,String user){migrateLegacyAmounts(c);JSONArray src=arr(c,"resolved"),out=new JSONArray(),keep=new JSONArray();for(int i=0;i<src.length();i++){JSONObject o=src.optJSONObject(i);if(o==null)continue;if(user.equals(o.optString("owner","guest")))out.put(o);else keep.put(o);}put(c,"resolved",keep);return out;}
@@ -87,10 +89,13 @@ class Store {
   static synchronized boolean add(Context c,String sender,String body,long ts){
     if(body==null)return false;
     String text=ascii(body);
-    // Only explicit financial transaction language may create a pending item.
-    // Generic words such as "دریافت" are common in ads and personal messages.
-    boolean exp=Pattern.compile("برداشت|خرید|پرداخت|کسر\\s+از\\s+حساب|withdraw|debit|purchase",Pattern.CASE_INSENSITIVE).matcher(text).find();
-    boolean inc=Pattern.compile("واریز|واریزی|بستانکار|deposit|credit",Pattern.CASE_INSENSITIVE).matcher(text).find();
+    // Reject promotional / marketing SMS even when they mention prices, purchases,
+    // discounts or a configured bank sender ID. These are not account movements.
+    if(isMarketingBody(text))return false;
+    // Require a recognizable account/card transaction marker, not merely a price
+    // and a generic word such as "خرید" or "پرداخت".
+    boolean exp=Pattern.compile("برداشت(?:\\s+از)?(?:\\s+حساب)?|کسر\\s+از\\s+حساب|خرید\\s+(?:با\\s+)?کارت|پرداخت\\s+از\\s+حساب|تراکنش\\s+(?:موفق|ناموفق)|withdraw|debit",Pattern.CASE_INSENSITIVE).matcher(text).find();
+    boolean inc=Pattern.compile("واریز(?:\\s+به)?(?:\\s+حساب)?|واریزی|بستانکار|deposit|credit",Pattern.CASE_INSENSITIVE).matcher(text).find();
     Matcher signed=Pattern.compile("(?m)^\\s*([+-])\\s*([\\d,٬.]+)\\s*$").matcher(text);
     long amt=0;
     if(signed.find()){exp=signed.group(1).equals("-");inc=!exp;amt=num(signed.group(2).replace(".",""));}

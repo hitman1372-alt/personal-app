@@ -35,6 +35,10 @@ public class SmsReceiver extends BroadcastReceiver {
     nm.notify(id.hashCode(),b.build());
   }
   static void notifyUser(Context c,String body,String sender,String id){
+    if(id==null||id.trim().isEmpty())return;
+    // A transaction can be discovered by the SMS receiver, inbox scan and app resume.
+    // Persist the claim so the same transaction is not posted again after a restart.
+    if(!claimNotification(c,id))return;
     NotificationManager nm=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);if(nm==null)return;
     String channel="bank_transactions";
     if(Build.VERSION.SDK_INT>=26)nm.createNotificationChannel(new NotificationChannel(channel,"پیامک‌های بانکی",NotificationManager.IMPORTANCE_HIGH));
