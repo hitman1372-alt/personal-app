@@ -45,6 +45,9 @@ public class MainActivity extends Activity {
   public void onCreate(Bundle b){
     super.onCreate(b);
     if(Build.VERSION.SDK_INT>=23){String[] perms=Build.VERSION.SDK_INT>=33?new String[]{Manifest.permission.RECEIVE_SMS,Manifest.permission.READ_SMS,Manifest.permission.READ_CONTACTS,Manifest.permission.POST_NOTIFICATIONS}:new String[]{Manifest.permission.RECEIVE_SMS,Manifest.permission.READ_SMS,Manifest.permission.READ_CONTACTS};requestPermissions(perms,1);}
+    // Once the app is opened, pending transactions are visible in Cartable; clear
+    // stale bank alerts left in Android's shade by earlier bulk inbox scans.
+    clearBankTransactionNotifications();
     openKartOnStart=getIntent()!=null&&getIntent().getBooleanExtra("open_kart",false);updateManager=new UpdateManager(this);w=new WebView(this);WebSettings s=w.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(true);s.setAllowContentAccess(true);s.setCacheMode(WebSettings.LOAD_DEFAULT);
     w.setWebChromeClient(new WebChromeClient(){
       @Override public boolean onShowFileChooser(WebView webView,ValueCallback<Uri[]> callback,FileChooserParams params){
@@ -80,6 +83,24 @@ public class MainActivity extends Activity {
     w.addJavascriptInterface(new Br(),"Android");setContentView(w);IntentFilter bankFilter=new IntentFilter("ir.personal.sms.BANK_RESOLVED");if(Build.VERSION.SDK_INT>=33)registerReceiver(bankResolvedReceiver,bankFilter,Context.RECEIVER_NOT_EXPORTED);else registerReceiver(bankResolvedReceiver,bankFilter);loadHtml();
     updateManager.checkForUpdates(()->runOnUiThread(()->{loadHtml();Toast.makeText(this,"محتوای جدید برنامه دریافت شد",Toast.LENGTH_SHORT).show();}));
   }
+  private void clearBankTransactionNotifications(){
+    if(Build.VERSION.SDK_INT<23)return;
+    try{
+      NotificationManager manager=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+      if(manager==null)return;
+      for(StatusBarNotificationCompat item:activeBankNotifications(manager))manager.cancel(item.id);
+    }catch(Exception e){android.util.Log.w("BankNotifications","Could not clear stale bank notifications",e);}
+  }
+  private static java.util.List<StatusBarNotificationCompat> activeBankNotifications(NotificationManager manager){
+    java.util.ArrayList<StatusBarNotificationCompat> result=new java.util.ArrayList<>();
+    if(Build.VERSION.SDK_INT>=23){
+      for(android.service.notification.StatusBarNotification sbn:manager.getActiveNotifications()){
+        if(Build.VERSION.SDK_INT>=26&&"bank_transactions".equals(sbn.getNotification().getChannelId()))result.add(new StatusBarNotificationCompat(sbn.getId()));
+      }
+    }
+    return result;
+  }
+  private static final class StatusBarNotificationCompat{final int id;StatusBarNotificationCompat(int value){id=value;}}
   private void loadHtml(){if(updateManager.hasLocalUpdate())w.loadUrl("file://"+updateManager.getHtmlFile().getAbsolutePath());else w.loadUrl("file:///android_asset/index.html");}
   @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
     super.onActivityResult(requestCode,resultCode,data);
@@ -137,7 +158,7 @@ public class MainActivity extends Activity {
     @JavascriptInterface public void setSenders(String v,String username){String owner=username==null||username.isEmpty()?"guest":username;Store.assignLegacyOwner(MainActivity.this,owner);Store.sp(MainActivity.this).edit().putString("senders",v==null?"":v).putString("activeUser",owner).apply();}
     @JavascriptInterface public String getS3Keys(){return Store.sp(MainActivity.this).getString("s3keys","[]");}
     @JavascriptInterface public void saveS3Keys(String accessKey,String secretKey){try{org.json.JSONArray a=new org.json.JSONArray().put(accessKey).put(secretKey);Store.sp(MainActivity.this).edit().putString("s3keys",a.toString()).apply();}catch(Exception ignored){}}
-    @JavascriptInterface public int scan(){int n=0;try(Cursor c=getContentResolver().query(Uri.parse("content://sms/inbox"),new String[]{"address","body","date"},null,null,"date DESC LIMIT 300")){while(c!=null&&c.moveToNext()){String sender=c.getString(0),body=c.getString(1);long stamp=c.getLong(2);if(Store.match(MainActivity.this,sender)&&Store.add(MainActivity.this,sender,body,stamp)){n++;org.json.JSONArray rows=Store.pendingForUser(MainActivity.this,Store.owner(MainActivity.this));org.json.JSONObject tx=rows.optJSONObject(rows.length()-1);if(tx!=null)SmsReceiver.notifyUser(MainActivity.this,body,sender,tx.optString("id"));}}}catch(Exception e){android.util.Log.w("SmsScan","Inbox scan failed",e);}return n;}
+    @JavascriptInterface public int scan(){int n=0;try(Cursor c=getContentResolver().query(Uri.parse("content://sms/inbox"),new String[]{"address","body","date"},null,null,"date DESC LIMIT 300")){while(c!=null&&c.moveToNext()){String sender=c.getString(0),body=c.getString(1);long stamp=c.getLong(2);if(Store.match(MainActivity.this,sender)&&Store.add(MainActivity.this,sender,body,stamp)){n++;/* Historical inbox scan is a silent import. Only SmsReceiver may alert for a newly received SMS. */}}}catch(Exception e){android.util.Log.w("SmsScan","Inbox scan failed",e);}return n;}
     @JavascriptInterface public String getInbox(){
       loadContactCache();
       org.json.JSONArray a=new org.json.JSONArray();
